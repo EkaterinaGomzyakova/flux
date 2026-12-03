@@ -1,0 +1,63 @@
+export interface EventRecord {
+  id: string;
+  title: string;
+  organizer: string;
+  city: string;
+  address: string;
+  description: string;
+  program: string;
+  registrationUrl: string;
+  coverUrl: string;
+  startsAt: string;
+  endsAt: string;
+  topic: string;
+  type: string;
+  format: string;
+  status: "draft" | "published";
+  cost: "free" | "paid" | "unknown";
+  price: number;
+}
+export const topics = [
+  "Графический дизайн",
+  "Продуктовый дизайн",
+  "Карьера",
+  "Нетворкинг",
+  "Дизайн-индустрия",
+];
+export const types = ["Лекция", "Фестиваль", "Митап", "Интенсив", "Выставка"];
+export const dateKey = (value: string | Date) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(
+    new Date(value),
+  );
+export const dateText = (value: string) =>
+  new Intl.DateTimeFormat("ru-RU", {
+    timeZone: "Europe/Moscow",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+export const priceText = (e: EventRecord) =>
+  e.cost === "free"
+    ? "Бесплатно"
+    : e.cost === "paid"
+      ? `${e.price.toLocaleString("ru-RU")} ₽`
+      : "Стоимость уточняется";
+export async function api<T>(
+  path: string,
+  method = "GET",
+  data?: unknown,
+): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: data ? { "Content-Type": "application/json" } : {},
+    body: data ? JSON.stringify(data) : undefined,
+  });
+  const value = await response.json();
+  if (!response.ok)
+    throw Object.assign(new Error(value.error || "Ошибка запроса"), {
+      status: response.status,
+    });
+  return value;
+}

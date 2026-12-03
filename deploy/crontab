@@ -1,0 +1,2 @@
+# Container timezone is UTC. Weekly selection: Monday 10:00 Europe/Moscow.
+* * * * * cd /app && node bot/jobs.js --auto-weekly

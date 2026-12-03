@@ -3,3 +3,7 @@ data/
 .env
 *.log
 coverage/
+dist/
+uploads/
+backups/
+deploy/certs/

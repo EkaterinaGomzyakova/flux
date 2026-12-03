@@ -1,0 +1,493 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  api,
+  dateKey,
+  dateText,
+  EventRecord,
+  priceText,
+  topics,
+  types,
+} from "./shared";
+type View = "list" | "calendar";
+const names: Record<View, string> = {
+  list: "Афиша",
+  calendar: "Календарь",
+};
+type Filters = {
+  q: string;
+  city: string;
+  topic: string;
+  type: string;
+  format: string;
+  cost: string;
+  date: string;
+};
+const empty: Filters = {
+  q: "",
+  city: "",
+  topic: "",
+  type: "",
+  format: "",
+  cost: "",
+  date: "",
+};
+const params = new URLSearchParams(location.search);
+const requestedDate = params.get("date");
+if (
+  requestedDate &&
+  (!/^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ||
+    !Number.isFinite(Date.parse(requestedDate + "T12:00:00Z")))
+)
+  params.delete("date");
+const readHash = () => {
+  try {
+    return location.hash.startsWith("#event=")
+      ? decodeURIComponent(location.hash.slice(7))
+      : "";
+  } catch {
+    return "";
+  }
+};
+function EventCard({
+  event: e,
+  open,
+}: {
+  event: EventRecord;
+  open: (id: string) => void;
+}) {
+  const day = dateKey(e.startsAt).slice(8),
+    month = new Intl.DateTimeFormat("ru-RU", {
+      month: "short",
+      timeZone: "Europe/Moscow",
+    }).format(new Date(e.startsAt));
+  return (
+    <article className="event">
+      <div className="event-top">
+        <time dateTime={e.startsAt}>
+          <b>{day}</b>
+          <span>{month}</span>
+        </time>
+        <span className="meta">
+          {e.type}
+          <br />
+          {e.city === "Онлайн" ? e.format : `${e.city} · ${e.format}`}
+        </span>
+      </div>
+      <button className="event-open" onClick={() => open(e.id)}>
+        {e.coverUrl ? (
+          <div className="poster image">
+            <img src={e.coverUrl} alt="" loading="lazy" />
+          </div>
+        ) : (
+          <div className="poster">
+            <small>{e.organizer || "Флюкс"}</small>
+            <h3 className="poster-title">{e.title}</h3>
+            <small>{e.topic}</small>
+          </div>
+        )}
+        {e.coverUrl && <h3>{e.title}</h3>}
+      </button>
+      <div className="event-bottom">
+        <span>{priceText(e)}</span>
+        <span>
+          {new Intl.DateTimeFormat("ru-RU", {
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: "Europe/Moscow",
+          }).format(new Date(e.startsAt))}{" "}
+          МСК
+        </span>
+      </div>
+    </article>
+  );
+}
+function Detail({
+  id,
+  close,
+  bot,
+}: {
+  id: string;
+  close: () => void;
+  bot: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null),
+    [event, setEvent] = useState<EventRecord>(),
+    [error, setError] = useState("");
+  useEffect(() => {
+    ref.current?.showModal();
+    let active = true;
+    api<EventRecord>(`/api/events/${encodeURIComponent(id)}`)
+      .then((e) => {
+        if (active) setEvent(e);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  return (
+    <dialog ref={ref} onClose={close} aria-label="Событие">
+      <button className="close" onClick={() => ref.current?.close()}>
+        Закрыть ×
+      </button>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !event ? (
+        <p>Загрузка…</p>
+      ) : (
+        <>
+          <p className="eyebrow">
+            {event.type} · {event.topic}
+          </p>
+          <h2 className="detail-title">{event.title}</h2>
+          <div className="detail-facts">
+            <div>
+              {dateText(event.startsAt)} МСК
+              <br />
+              <span className="muted">До {dateText(event.endsAt)} МСК</span>
+            </div>
+            <div>
+              {event.city} · {event.format}
+              <br />
+              {event.address}
+            </div>
+            <div>{event.organizer}</div>
+            <div>{priceText(event)}</div>
+          </div>
+          <p className="detail-copy">{event.description}</p>
+          {event.program && (
+            <>
+              <h3>Программа</h3>
+              <p className="detail-copy">{event.program}</p>
+            </>
+          )}
+          <div className="actions">
+            {event.registrationUrl && (
+              <a
+                className="primary"
+                href={event.registrationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Сайт организатора
+              </a>
+            )}
+            <a href={`/api/events/${event.id}.ics`}>В календарь</a>
+            {bot && (
+              <a
+                href={`https://t.me/${bot}?start=event_${event.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Напомнить в Telegram
+              </a>
+            )}
+          </div>
+        </>
+      )}
+    </dialog>
+  );
+}
+export function Afisha() {
+  const [view, setView] = useState<View>(
+    Object.hasOwn(names, params.get("view") || "")
+      ? (params.get("view") as View)
+      : "list",
+  );
+  const [filters, setFilters] = useState<Filters>(
+    () =>
+      Object.fromEntries(
+        Object.keys(empty).map((k) => [k, params.get(k) || ""]),
+      ) as Filters,
+  );
+  const [events, setEvents] = useState<EventRecord[]>([]),
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(true),
+    [retry, setRetry] = useState(0),
+    [bot, setBot] = useState("");
+  const [detail, setDetail] = useState(readHash),
+    [month, setMonth] = useState(() =>
+      (params.get("date") || dateKey(new Date())).slice(0, 7),
+    );
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    api<EventRecord[]>("/api/events")
+      .then((data) => {
+        if (active) setEvents(data);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [retry]);
+  useEffect(() => {
+    api<{ botUsername: string }>("/api/config")
+      .then((c) =>
+        setBot(/^[a-zA-Z0-9_]{5,32}$/.test(c.botUsername) ? c.botUsername : ""),
+      )
+      .catch(() => {});
+    const listener = () => setDetail(readHash());
+    window.addEventListener("hashchange", listener);
+    return () => window.removeEventListener("hashchange", listener);
+  }, []);
+  useEffect(() => {
+    const query = new URLSearchParams();
+    if (view !== "list") query.set("view", view);
+    for (const [k, v] of Object.entries(filters)) if (v) query.set(k, v);
+    history.replaceState(
+      null,
+      "",
+      `/${query.size ? "?" + query : ""}${location.hash}`,
+    );
+  }, [filters, view]);
+  const update = (key: keyof Filters, value: string) => {
+    setFilters((f) => ({ ...f, [key]: value }));
+    if (key === "date" && value) setMonth(value.slice(0, 7));
+  };
+  const reset = () => setFilters({ ...empty });
+  const base = events
+    .filter((e) =>
+      (["city", "topic", "type", "format", "cost"] as const).every(
+        (k) => !filters[k] || e[k] === filters[k],
+      ),
+    )
+    .filter(
+      (e) =>
+        !filters.q ||
+        [e.title, e.organizer, e.description, e.topic]
+          .join(" ")
+          .toLocaleLowerCase("ru")
+          .includes(filters.q.toLocaleLowerCase("ru")),
+    );
+  let shown = base.filter(
+    (e) =>
+      !filters.date ||
+      (dateKey(e.startsAt) <= filters.date &&
+        dateKey(e.endsAt) >= filters.date),
+  );
+  const [year, m] = month.split("-").map(Number),
+    days = new Date(Date.UTC(year, m, 0)).getUTCDate(),
+    offset = (new Date(Date.UTC(year, m - 1, 1)).getUTCDay() + 6) % 7;
+  if (view === "calendar" && !filters.date)
+    shown = shown.filter(
+      (e) =>
+        dateKey(e.startsAt) <= `${month}-${days}` &&
+        dateKey(e.endsAt) >= `${month}-01`,
+    );
+  const cities = [
+    ...new Set([
+      ...events.map((e) => e.city),
+      ...(filters.city ? [filters.city] : []),
+    ]),
+  ].sort();
+  const select = (
+    key: keyof Filters,
+    label: string,
+    values: string[],
+    labels?: string[],
+  ) => (
+    <label>
+      {label}
+      <select
+        value={filters[key]}
+        onChange={(e) => update(key, e.target.value)}
+      >
+        <option value="">Все</option>
+        {values.map((v, i) => (
+          <option key={v} value={v}>
+            {labels?.[i] || v}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  function changeMonth(delta: number) {
+    setMonth(
+      dateKey(new Date(Date.UTC(year, m - 1 + delta, 1, 12))).slice(0, 7),
+    );
+    update("date", "");
+  }
+  return (
+    <>
+      <a className="skip" href="#content">
+        К событиям
+      </a>
+      <header>
+        <a className="logo" href="/">
+          флюкс<span>.</span>
+        </a>
+        <nav aria-label="Основная навигация">
+          {(Object.keys(names) as View[]).map((v) => (
+            <button
+              key={v}
+              aria-current={v === view ? "page" : undefined}
+              onClick={() => setView(v)}
+            >
+              {names[v]}
+            </button>
+          ))}
+        </nav>
+        <a className="admin-link" href="/admin">
+          Редакция
+        </a>
+      </header>
+      <main id="content">
+        <section className="hero">
+          <h1>
+            Афиша
+            <br />
+            дизайн-событий
+          </h1>
+        </section>
+        <section className="workspace" aria-label={names[view]}>
+          <form className="filters" onSubmit={(e) => e.preventDefault()}>
+            <label className="search">
+              Поиск
+              <input
+                type="search"
+                value={filters.q}
+                onChange={(e) => update("q", e.target.value)}
+                placeholder="Событие, тема или организатор"
+              />
+            </label>
+            <div className="filter-row">
+              {select("city", "Город", cities)}
+              {select("topic", "Направление", topics)}
+              {select("type", "Тип", types)}
+              {select("format", "Формат", ["Онлайн", "Офлайн"])}
+              {select(
+                "cost",
+                "Стоимость",
+                ["free", "paid", "unknown"],
+                ["Бесплатно", "Платно", "Не указана"],
+              )}
+              <label>
+                Дата
+                <input
+                  type="date"
+                  value={filters.date}
+                  onChange={(e) => update("date", e.target.value)}
+                />
+              </label>
+              <button type="button" className="plain" onClick={reset}>
+                Сбросить
+              </button>
+            </div>
+          </form>
+          {view === "calendar" && (
+            <>
+              <div className="calendar-toolbar">
+                <button
+                  onClick={() => changeMonth(-1)}
+                  aria-label="Предыдущий месяц"
+                >
+                  Раньше
+                </button>
+                <h3>
+                  {new Intl.DateTimeFormat("ru-RU", {
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  }).format(new Date(`${month}-01T12:00:00Z`))}
+                </h3>
+                <button
+                  onClick={() => changeMonth(1)}
+                  aria-label="Следующий месяц"
+                >
+                  Позже
+                </button>
+              </div>
+              <div className="calendar-grid">
+                {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
+                  <div className="weekday" key={d}>
+                    {d}
+                  </div>
+                ))}
+                {Array.from({ length: offset }, (_, i) => (
+                  <div className="blank" key={`blank${i}`} />
+                ))}
+                {Array.from({ length: days }, (_, i) => {
+                  const key = `${month}-${String(i + 1).padStart(2, "0")}`,
+                    count = base.filter(
+                      (e) =>
+                        dateKey(e.startsAt) <= key && dateKey(e.endsAt) >= key,
+                    ).length;
+                  return (
+                    <button
+                      key={key}
+                      className="calendar-day"
+                      aria-label={`${key}, событий: ${count}`}
+                      aria-pressed={filters.date === key}
+                      onClick={() =>
+                        update("date", filters.date === key ? "" : key)
+                      }
+                    >
+                      {i + 1}
+                      {count > 0 && <small>{count} соб.</small>}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          <p role="status" aria-live="polite" className="result-count">
+            {loading
+              ? "Загружаем события…"
+              : error || `Событий: ${shown.length}`}
+          </p>
+          {error ? (
+            <button onClick={() => setRetry((r) => r + 1)}>
+              Повторить загрузку
+            </button>
+          ) : (
+            !loading && (
+              <div
+                className={`event-grid ${view === "list" ? "editorial-grid" : ""}`}
+              >
+                {shown.length ? (
+                  shown.map((e) => (
+                    <EventCard
+                      key={e.id}
+                      event={e}
+                      open={(id) => {
+                        location.hash = `event=${id}`;
+                        setDetail(id);
+                      }}
+                    />
+                  ))
+                ) : (
+                  <div className="empty">События не найдены.</div>
+                )}
+              </div>
+            )
+          )}
+        </section>
+      </main>
+      <footer>
+        <a className="logo" href="/">
+          флюкс.
+        </a>
+      </footer>
+      {detail && (
+        <Detail
+          key={detail}
+          id={detail}
+          bot={bot}
+          close={() => {
+            history.replaceState(null, "", location.pathname + location.search);
+            setDetail("");
+          }}
+        />
+      )}
+    </>
+  );
+}
