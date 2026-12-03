@@ -26,7 +26,7 @@ services:
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
-      test: [CMD-SHELL, 'pg_isready -U flux -d flux']
+      test: [CMD-SHELL, "pg_isready -U flux -d flux"]
       interval: 5s
       timeout: 5s
       retries: 15
@@ -34,7 +34,7 @@ services:
   migrate:
     <<: *app
     command: [node, scripts/migrate.js]
-    restart: 'no'
+    restart: "no"
   web:
     <<: *app
     depends_on:
@@ -45,14 +45,20 @@ services:
     volumes:
       - uploads:/app/uploads
     healthcheck:
-      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 30s
       timeout: 5s
       retries: 3
   nginx:
     image: nginx:stable-alpine
     ports:
-      - '${NGINX_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80'
+      - "${NGINX_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
     volumes:
       - ./deploy/nginx.local.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
@@ -70,7 +76,7 @@ services:
     <<: *app
     profiles: [telegram]
     user: root
-    command: [crond, -f, -l, '2']
+    command: [crond, -f, -l, "2"]
     volumes:
       - ./deploy/crontab:/etc/crontabs/node:ro
     depends_on:
