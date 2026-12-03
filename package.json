@@ -1,0 +1,15 @@
+{
+  "name": "flux-events",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.12"},
+  "scripts": {
+    "start": "node server.js", "dev": "vite --host 127.0.0.1", "dev:server": "node --watch server.js",
+    "build": "tsc --noEmit && vite build", "test": "node --test --test-concurrency=1", "migrate": "node scripts/migrate.js",
+    "seed:demo": "node scripts/seed-demo.js", "password": "node scripts/password.js",
+    "bot": "node bot/index.js", "jobs": "node bot/jobs.js"
+  },
+  "dependencies": {"react":"^19.0.0","react-dom":"^19.0.0","pg":"^8.16.0","grammy":"^1.38.0"},
+  "devDependencies": {"typescript":"^5.9.0","vite":"^8.0.0","@types/react":"^19.0.0","@types/react-dom":"^19.0.0","pg-mem":"^3.0.0"}
+}

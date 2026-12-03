@@ -1,0 +1,48 @@
+name: Test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: flux_test
+          POSTGRES_USER: flux
+          POSTGRES_PASSWORD: test_password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U flux -d flux_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://flux:test_password@localhost:5432/flux_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm run build
+      - run: node --test --test-concurrency=1
+      - run: docker build -t flux-app:local .
+      - name: Compose, PostgreSQL and backup smoke test
+        env:
+          POSTGRES_PASSWORD: ci_disposable_password
+          PUBLIC_ORIGIN: http://localhost:8080
+        run: |
+          export ADMIN_PASSWORD_HASH=$(ADMIN_PASSWORD='ci-disposable-admin-password' node scripts/password.js)
+          docker compose config --quiet
+          docker compose -f compose.yml -f compose.production.yml config --quiet
+          docker compose up -d --no-build --wait --wait-timeout 180
+          curl --fail http://localhost:8080/api/health
+          docker compose exec -T nginx nginx -t
+          docker compose exec -T web node scripts/seed-demo.js
+          docker compose stop web
+          docker compose --profile maintenance run --rm backup
+          sudo sh -c 'cd backups/* && sha256sum -c SHA256SUMS'
+          sudo chmod -R a+rX backups
+          docker compose exec -T db createdb -U flux flux_restore
+          docker compose exec -T db pg_restore -U flux -d flux_restore --no-owner --no-acl < backups/*/database.dump
+          test "$(docker compose exec -T db psql -U flux -d flux_restore -Atc 'SELECT count(*) FROM events')" = '5'
+          docker compose start web
