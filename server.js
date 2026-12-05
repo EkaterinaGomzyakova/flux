@@ -4,7 +4,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { database, createStore } from "./lib/store.js";
-import { verifyPassword, tokenHash } from "./lib/auth.js";
+import { verifyPassword, hashPassword, tokenHash } from "./lib/auth.js";
 import { validateEvent, selectEvents, calendarFile } from "./lib/events.js";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -80,7 +80,73 @@ export function createApp({
         .map((s) => s.trim())
         .find((s) => s.startsWith("flux_session="))
         ?.slice(13);
-      if (path === "/api/login" && req.method === "POST") {
+      const adminSession =
+        token &&
+        (
+          await pool.query(
+            "SELECT token_hash FROM admin_sessions WHERE token_hash=$1 AND expires_at>$2",
+            [tokenHash(token), new Date()],
+          )
+        ).rows[0];
+      const member =
+        token &&
+        (
+          await pool.query(
+            "SELECT users.id,users.login,users.name FROM user_sessions JOIN users ON users.id=user_sessions.user_id WHERE user_sessions.token_hash=$1 AND user_sessions.expires_at>$2",
+            [tokenHash(token), new Date()],
+          )
+        ).rows[0];
+      const profile = adminSession
+        ? { role: "admin", name: "Администратор", login: "admin" }
+        : member
+          ? { ...member, role: "user" }
+          : null;
+      const setCookie = (id) =>
+        res.setHeader(
+          "Set-Cookie",
+          `flux_session=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${production ? "; Secure" : ""}`,
+        );
+      async function revoke() {
+        if (!token) return;
+        await pool.query("DELETE FROM user_sessions WHERE token_hash=$1", [
+          tokenHash(token),
+        ]);
+        await pool.query("DELETE FROM admin_sessions WHERE token_hash=$1", [
+          tokenHash(token),
+        ]);
+      }
+      if (path === "/api/profile" && req.method === "GET")
+        return json(200, profile);
+      if (path === "/api/logout" && req.method === "POST") {
+        await revoke();
+        res.setHeader(
+          "Set-Cookie",
+          `flux_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${production ? "; Secure" : ""}`,
+        );
+        return json(200, { ok: true });
+      }
+      if (path === "/api/profile" && req.method === "PUT") {
+        if (!member || adminSession)
+          throw fail(403, "Редактирование профиля недоступно");
+        const value = await body();
+        if (
+          typeof value.name !== "string" ||
+          !value.name.trim() ||
+          value.name.trim().length > 80
+        )
+          throw fail(400, "Укажите имя до 80 символов");
+        await pool.query("UPDATE users SET name=$2 WHERE id=$1", [
+          member.id,
+          value.name.trim(),
+        ]);
+        return json(200, { ...profile, name: value.name.trim() });
+      }
+      if (
+        ["/api/login", "/api/auth/login", "/api/auth/register"].includes(
+          path,
+        ) &&
+        req.method === "POST"
+      ) {
         const ip = req.socket.remoteAddress;
         await pool.query("DELETE FROM login_attempts WHERE expires_at < $1", [
           new Date(),
@@ -99,12 +165,85 @@ export function createApp({
         if (counted.rows[0].failures > 10)
           throw fail(429, "Слишком много попыток. Повторите через 15 минут");
         const value = await body();
+        if (path !== "/api/login") {
+          const login =
+            typeof value.login === "string"
+              ? value.login.trim().toLowerCase()
+              : "";
+          if (!/^[a-z0-9_]{3,32}$/.test(login))
+            throw fail(400, "Логин: 3–32 латинские буквы, цифры или знак _");
+          if (login === "admin") throw fail(400, "Этот логин зарезервирован");
+          let account;
+          if (path === "/api/auth/register") {
+            if (
+              typeof value.name !== "string" ||
+              !value.name.trim() ||
+              value.name.trim().length > 80
+            )
+              throw fail(400, "Укажите имя до 80 символов");
+            if (
+              typeof value.password !== "string" ||
+              value.password.length < 16 ||
+              value.password.length > 128
+            )
+              throw fail(400, "Пароль: от 16 до 128 символов");
+            const hash = await hashPassword(value.password);
+            try {
+              account = (
+                await pool.query(
+                  "INSERT INTO users(id,login,name,password_hash) VALUES($1,$2,$3,$4) RETURNING id,login,name",
+                  [
+                    randomBytes(16).toString("hex"),
+                    login,
+                    value.name.trim(),
+                    hash,
+                  ],
+                )
+              ).rows[0];
+            } catch (error) {
+              if (error.code === "23505")
+                throw fail(409, "Этот логин уже занят");
+              throw error;
+            }
+          } else {
+            account = (
+              await pool.query(
+                "SELECT id,login,name,password_hash FROM users WHERE login=$1",
+                [login],
+              )
+            ).rows[0];
+            const valid = await verifyPassword(
+              value.password,
+              account?.password_hash || passwordHash,
+            );
+            if (!account || !valid)
+              throw fail(401, "Неверный логин или пароль");
+          }
+          await revoke();
+          await pool.query("DELETE FROM user_sessions WHERE expires_at<$1", [
+            new Date(),
+          ]);
+          const id = randomBytes(32).toString("hex");
+          await pool.query(
+            "INSERT INTO user_sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)",
+            [tokenHash(id), account.id, new Date(Date.now() + 8 * 3600000)],
+          );
+          await pool.query("DELETE FROM login_attempts WHERE ip=$1", [ip]);
+          setCookie(id);
+          return json(200, {
+            id: account.id,
+            login: account.login,
+            name: account.name,
+            role: "user",
+          });
+        }
         if (!(await verifyPassword(value.password, passwordHash)))
           throw fail(401, "Неверный пароль");
         await pool.query("DELETE FROM login_attempts WHERE ip=$1", [ip]);
         await pool.query("DELETE FROM admin_sessions WHERE expires_at < $1", [
           new Date(),
         ]);
+        await revoke();
         const id = randomBytes(32).toString("hex");
         await pool.query(
           "INSERT INTO admin_sessions(token_hash,expires_at) VALUES($1,$2)",
@@ -219,6 +358,7 @@ export function createApp({
         req.method === "GET" &&
         (path === "/" ||
           path === "/admin" ||
+          path === "/profile" ||
           /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path))
       ) {
         const file = path.startsWith("/assets/") ? path.slice(1) : "index.html";

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ProfileButton } from "./profile";
 import {
   api,
   dateKey,
@@ -336,9 +337,7 @@ export function Afisha() {
             </button>
           ))}
         </nav>
-        <a className="admin-link" href="/admin">
-          Редакция
-        </a>
+        <ProfileButton />
       </header>
       <main id="content">
         <section className="hero">

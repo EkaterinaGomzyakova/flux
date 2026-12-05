@@ -6,6 +6,60 @@
   --line: #d7d8d2;
   --accent: #596c35;
 }
+@font-face {
+  font-family: "Onweer Local";
+  src:
+    local("Onweer Var Regular"), local("Onweer Var"), local("Onweer Variable"),
+    local("Onweer-Var_Combined_FuFo_v01");
+  font-weight: 100 900;
+  font-display: swap;
+}
+h1,
+.detail-title,
+.event .poster-title {
+  font-family: "Onweer Local", "Onweer Variable", Arial, sans-serif;
+}
+.profile-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.profile-button:hover {
+  border-color: currentColor;
+}
+.profile-panel {
+  max-width: 460px;
+}
+.profile-name {
+  font-size: 28px;
+  letter-spacing: -1px;
+  margin-bottom: 0;
+}
+.profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.profile-tabs button {
+  font-size: 14px;
+  padding: 10px 12px;
+}
+.profile-tabs button[aria-pressed="true"] {
+  background: #20211e;
+  color: #fafaf8;
+  border-color: #20211e;
+}
+.profile-logout {
+  display: block;
+  margin-top: 28px;
+}
 * {
   box-sizing: border-box;
 }

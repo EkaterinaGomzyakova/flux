@@ -1,4 +1,15 @@
 BEGIN;
+CREATE TABLE IF NOT EXISTS users (
+  id text PRIMARY KEY,
+  login text UNIQUE NOT NULL,
+  name text NOT NULL,
+  password_hash text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS user_sessions (
+  token_hash text PRIMARY KEY,
+  user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL
+);
 CREATE TABLE IF NOT EXISTS events (id text PRIMARY KEY, data jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS admin_sessions (token_hash text PRIMARY KEY, expires_at timestamptz NOT NULL);
 CREATE TABLE IF NOT EXISTS login_attempts (ip text PRIMARY KEY, failures integer NOT NULL DEFAULT 0, expires_at timestamptz NOT NULL);

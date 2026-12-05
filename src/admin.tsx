@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, dateText, EventRecord, topics, types } from "./shared";
+import { ProfileButton } from "./profile";
 type Draft = Partial<EventRecord>;
 const dateInput = (v?: string) =>
   v
@@ -145,6 +146,7 @@ export function Admin() {
         <a className="admin-link" href="/">
           Открыть афишу
         </a>
+        <ProfileButton />
       </header>
       <main className="admin-main">
         <h1 className="detail-title">События</h1>
