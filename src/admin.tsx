@@ -1,12 +1,17 @@
+import { Header } from "./header";
 import { FormEvent, useEffect, useState } from "react";
 import { api, dateText, EventRecord, topics, types } from "./shared";
+
 type Draft = Partial<EventRecord>;
 const dateInput = (v?: string) =>
   v
     ? new Date(new Date(v).getTime() + 3 * 3600000).toISOString().slice(0, 16)
     : "";
-export function Admin() {
-  const [signed, setSigned] = useState(false),
+export function Admin({
+  authorized = false,
+  onLogout,
+}: { authorized?: boolean; onLogout?: () => void } = {}) {
+  const [signed, setSigned] = useState(authorized),
     [events, setEvents] = useState<EventRecord[]>([]),
     [message, setMessage] = useState(""),
     [error, setError] = useState(false),
@@ -31,23 +36,6 @@ export function Admin() {
     void refresh();
     document.title = "Редакция — Флюкс";
   }, []);
-  async function login(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    setBusy(true);
-    try {
-      await api("/api/login", "POST", {
-        password: new FormData(form).get("password"),
-      });
-      form.reset();
-      await refresh();
-      notify("Вы вошли в редакцию.");
-    } catch (e) {
-      notify((e as Error).message, true);
-    } finally {
-      setBusy(false);
-    }
-  }
   function edit(event: Draft) {
     setEditing(event);
     setCover(event.coverUrl || "");
@@ -112,6 +100,7 @@ export function Admin() {
       <input
         name={key}
         type={type}
+        list={key === "organizer" ? "organizer-names" : undefined}
         required={required}
         defaultValue={String(editing?.[key] || "")}
         maxLength={key === "title" ? 160 : 300}
@@ -137,35 +126,16 @@ export function Admin() {
   );
   return (
     <>
-      <header>
-        <a className="logo" href="/">
-          флюкс.
-        </a>
-        <span>Редакция</span>
-        <a className="admin-link" href="/">
-          Открыть афишу
-        </a>
-      </header>
+      <Header />
       <main className="admin-main">
-        <h1 className="detail-title">События</h1>
+        <h1 className="title-page">События</h1>
         <p role="status" aria-live="polite" className={error ? "error" : ""}>
           {message}
         </p>
         {!signed ? (
-          <form className="login form-stack" onSubmit={login}>
-            <label>
-              Пароль редакции
-              <input
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-              />
-            </label>
-            <button className="primary" disabled={busy}>
-              Войти
-            </button>
-          </form>
+          <a className="primary" href="/profile">
+            Войти
+          </a>
         ) : (
           <>
             <div className="admin-tools">
@@ -178,6 +148,7 @@ export function Admin() {
                     await api("/api/admin/logout", "POST", {});
                     setSigned(false);
                     setEditing(null);
+                    onLogout?.();
                   } catch (e) {
                     notify((e as Error).message, true);
                   }
@@ -192,11 +163,18 @@ export function Admin() {
                 className="editor"
                 onSubmit={save}
               >
-                <h2 className="full">
+                <h2 className="full title-section">
                   {editing.id ? "Редактировать событие" : "Новое событие"}
                 </h2>
                 {field("title", "Название", true)}
                 {field("organizer", "Организатор")}
+                <datalist id="organizer-names">
+                  {[...new Set(events.map((e) => e.organizer).filter(Boolean))]
+                    .sort((a, b) => a.localeCompare(b, "ru"))
+                    .map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                </datalist>
                 <label>
                   Начало (МСК)
                   <input
@@ -312,7 +290,7 @@ export function Admin() {
                 .map((e) => (
                   <article className="admin-item" key={e.id}>
                     <div>
-                      <h3>{e.title}</h3>
+                      <h2 className="title-card">{e.title}</h2>
                       <p className="muted">
                         {e.status === "published" ? "Опубликовано" : "Черновик"}{" "}
                         · {e.city} · {dateText(e.startsAt)} МСК

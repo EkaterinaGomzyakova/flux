@@ -1,10 +1,13 @@
+import { Header } from "./header";
 import { useEffect, useRef, useState } from "react";
+
 import {
   api,
   dateKey,
   dateText,
   EventRecord,
   priceText,
+  organizerHref,
   topics,
   types,
 } from "./shared";
@@ -39,7 +42,7 @@ if (
     !Number.isFinite(Date.parse(requestedDate + "T12:00:00Z")))
 )
   params.delete("date");
-const readHash = () => {
+export const readHash = () => {
   try {
     return location.hash.startsWith("#event=")
       ? decodeURIComponent(location.hash.slice(7))
@@ -48,7 +51,7 @@ const readHash = () => {
     return "";
   }
 };
-function EventCard({
+export function EventCard({
   event: e,
   open,
 }: {
@@ -81,11 +84,11 @@ function EventCard({
         ) : (
           <div className="poster">
             <small>{e.organizer || "Флюкс"}</small>
-            <h3 className="poster-title">{e.title}</h3>
+            <h2 className="title-poster">{e.title}</h2>
             <small>{e.topic}</small>
           </div>
         )}
-        {e.coverUrl && <h3>{e.title}</h3>}
+        {e.coverUrl && <h2 className="title-card">{e.title}</h2>}
       </button>
       <div className="event-bottom">
         <span>{priceText(e)}</span>
@@ -101,7 +104,7 @@ function EventCard({
     </article>
   );
 }
-function Detail({
+export function Detail({
   id,
   close,
   bot,
@@ -141,7 +144,7 @@ function Detail({
           <p className="eyebrow">
             {event.type} · {event.topic}
           </p>
-          <h2 className="detail-title">{event.title}</h2>
+          <h2 className="title-page">{event.title}</h2>
           <div className="detail-facts">
             <div>
               {dateText(event.startsAt)} МСК
@@ -153,13 +156,17 @@ function Detail({
               <br />
               {event.address}
             </div>
-            <div>{event.organizer}</div>
+            <div>
+              {event.organizer && (
+                <a href={organizerHref(event.organizer)}>{event.organizer}</a>
+              )}
+            </div>
             <div>{priceText(event)}</div>
           </div>
           <p className="detail-copy">{event.description}</p>
           {event.program && (
             <>
-              <h3>Программа</h3>
+              <h3 className="title-subsection">Программа</h3>
               <p className="detail-copy">{event.program}</p>
             </>
           )}
@@ -321,28 +328,10 @@ export function Afisha() {
       <a className="skip" href="#content">
         К событиям
       </a>
-      <header>
-        <a className="logo" href="/">
-          флюкс<span>.</span>
-        </a>
-        <nav aria-label="Основная навигация">
-          {(Object.keys(names) as View[]).map((v) => (
-            <button
-              key={v}
-              aria-current={v === view ? "page" : undefined}
-              onClick={() => setView(v)}
-            >
-              {names[v]}
-            </button>
-          ))}
-        </nav>
-        <a className="admin-link" href="/admin">
-          Редакция
-        </a>
-      </header>
+      <Header view={view} onNavigate={setView} />
       <main id="content">
         <section className="hero">
-          <h1>
+          <h1 className="title-display">
             Афиша
             <br />
             дизайн-событий
@@ -392,13 +381,13 @@ export function Afisha() {
                 >
                   Раньше
                 </button>
-                <h3>
+                <h2 className="title-subsection">
                   {new Intl.DateTimeFormat("ru-RU", {
                     month: "long",
                     year: "numeric",
                     timeZone: "UTC",
                   }).format(new Date(`${month}-01T12:00:00Z`))}
-                </h3>
+                </h2>
                 <button
                   onClick={() => changeMonth(1)}
                   aria-label="Следующий месяц"

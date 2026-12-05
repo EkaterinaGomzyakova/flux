@@ -1,0 +1,203 @@
+/*
+ * ФЛЮКС — основные дизайн-правила и константы.
+ * Этот файл подключается до styles.css и служит источником общих значений.
+ *
+ * 1. Нейтральный фон, тёмный текст, один акцент #294B56 для взаимодействий.
+ *    Цветные изображения принадлежат мероприятиям. Тени не используются.
+ * 2. Allo: основной текст 400 / ROND 0 / обычный межбуквенный интервал.
+ *    Крупные заголовки 680 / ROND 10; малые 500 / ROND 0.
+ * 3. Один h1 на страницу. Уровень HTML отражает вложенность, класс — роль:
+ *    title-display — редакционный заголовок афиши и каталога;
+ *    title-page — профиль, админка и название события в диалоге;
+ *    title-section / title-subsection — раздел и подраздел;
+ *    title-card — название карточки; title-poster — текстовая афиша;
+ *    title-list — название организатора в списке.
+ *    Ведущая карточка меняет только --title-poster-size / --title-card-size.
+ *    Не добавлять локальные font-size/weight/spacing для этих ролей.
+ * 4. Отступы выбираются из шкалы --space-*. Сетка до 1440px,
+ *    поля 48px на большом экране и 20px на телефоне.
+ * 5. Прямые углы и тонкие линии. Круг — только иконка профиля.
+ * 6. Адаптивные границы: 1000px (две колонки), 600px (одна).
+ *    В media-запросах числа остаются явными: CSS var() там не работает.
+ *    Новые общие значения добавляются сюда, стили компонентов — в styles.css.
+ */
+@font-face {
+  /* Allo 1.2.3, Josh Puckett — SIL OFL 1.1; assets/Allo-OFL.txt. */
+  font-family: "Allo";
+  src: url("./assets/AlloVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --color-background: #fafaf8;
+  --color-text: #20211e;
+  --color-muted: #64665d;
+  --color-line: #d7d8d2;
+  --color-surface: #eeefea;
+  --color-accent: #294b56;
+  --color-error: #a02424;
+  --color-backdrop: #0006;
+  --color-on-accent: #fff;
+  /* Совместимые короткие имена для границ и состояний компонентов. */
+  --line: var(--color-line);
+  --accent: var(--color-accent);
+
+  --font-family: "Allo", Arial, sans-serif;
+  --font-weight-body: 400;
+  --font-weight-heading: 500;
+  --font-weight-display: 680;
+  --font-weight-logo: 800;
+  --font-variation-body: "ROND" 0;
+  --font-variation-display: "ROND" 10, "opsz" 32;
+  --tracking-body: normal;
+  --tracking-display: -0.025em;
+  --tracking-logo: -0.075em;
+  --tracking-date: -0.07em;
+  --tracking-label: 0.125em;
+  --tracking-poster-label: 0.0625em;
+  --leading-body: 1.6;
+  --leading-heading: 1.15;
+  --leading-card: 1.25;
+  --leading-display: 0.95;
+  --leading-page: 1.05;
+
+  --text-xs: 0.75rem;
+  --text-caption: 0.8125rem;
+  --text-small: 0.875rem;
+  --text-base: 1rem;
+  --text-lead: 1.125rem;
+  --text-display: clamp(3.5rem, 7.5vw, 7rem);
+  --text-page: clamp(2rem, 5vw, 3.5rem);
+  --text-section: clamp(1.75rem, 3vw, 1.875rem);
+  --text-subsection: clamp(1.25rem, 2.4vw, 1.5rem);
+  --text-card: 1.375rem;
+  --text-poster: clamp(1.75rem, 2.8vw, 2.5rem);
+  --text-poster-featured: clamp(2.25rem, 5vw, 4.125rem);
+  --text-list: clamp(1.625rem, 4vw, 3.25rem);
+  --text-date: 3.625rem;
+  --text-logo: 2.5rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-20: 80px;
+  --layout-max: 1440px;
+  --page-gutter: var(--space-12);
+  --layout-dialog: 800px;
+  --layout-form: 460px;
+  --layout-editor: 900px;
+  --border-width: 1px;
+  --border: var(--border-width) solid var(--color-line);
+  --border-strong: var(--border-width) solid var(--color-text);
+  --radius-control: 0;
+  --radius-profile: 50%;
+  --shadow: none;
+  --size-profile: 42px;
+  --focus-width: 2px;
+  --focus-offset: var(--space-1);
+  --icon-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2320211e'/%3E%3C/svg%3E");
+
+  font-family: var(--font-family);
+  font-size: 100%;
+  font-weight: var(--font-weight-body);
+  font-variation-settings: var(--font-variation-body);
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  letter-spacing: var(--tracking-body);
+  line-height: var(--leading-body);
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+/* Базовые уровни HTML и роли используют одну шкалу. */
+:where(h1, h2, h3, h4, h5, h6),
+:where(
+  .title-display,
+  .title-page,
+  .title-section,
+  .title-subsection,
+  .title-card,
+  .title-poster,
+  .title-list
+) {
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-heading);
+  font-variation-settings: var(--font-variation-body);
+  letter-spacing: var(--tracking-body);
+  line-height: var(--leading-heading);
+  margin: 0 0 var(--space-6);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+h1,
+.title-page {
+  font-size: var(--text-page);
+  line-height: var(--leading-page);
+}
+h2,
+.title-section {
+  font-size: var(--text-section);
+}
+h3,
+.title-subsection {
+  font-size: var(--text-subsection);
+}
+h4,
+.title-card {
+  font-size: var(--title-card-size, var(--text-card));
+  line-height: var(--leading-card);
+}
+h5 {
+  font-size: var(--text-lead);
+}
+h6 {
+  font-size: var(--text-base);
+}
+.title-display {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  margin-block: var(--space-9);
+}
+.title-poster {
+  font-size: var(--title-poster-size, var(--text-poster));
+  line-height: var(--leading-page);
+  margin: var(--space-3) 0;
+}
+.title-list {
+  font-size: var(--text-list);
+  margin: 0;
+}
+h1,
+.title-display,
+.title-page,
+.title-poster {
+  font-weight: var(--font-weight-display);
+  font-variation-settings: var(--font-variation-display);
+  letter-spacing: var(--tracking-display);
+}
+
+@media (max-width: 1000px) {
+  :root {
+    --text-poster: 2rem;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --page-gutter: var(--space-5);
+    --text-display: clamp(2rem, 9vw, 3rem);
+    --text-poster: 2.25rem;
+    --text-logo: 2.25rem;
+    --text-subsection: 1.25rem;
+  }
+}

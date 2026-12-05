@@ -4,18 +4,21 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { database, createStore } from "./lib/store.js";
-import { verifyPassword, tokenHash } from "./lib/auth.js";
+import { verifyPassword, hashPassword, tokenHash } from "./lib/auth.js";
 import { validateEvent, selectEvents, calendarFile } from "./lib/events.js";
+import { listOrganizers, organizerEvents } from "./lib/organizers.js";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const fail = (status, message) => Object.assign(new Error(message), { status });
 export function createApp({
   pool,
   passwordHash = process.env.ADMIN_PASSWORD_HASH,
+  adminEmail = process.env.ADMIN_EMAIL || "admin@flux.local",
   production = process.env.NODE_ENV === "production",
   uploads = process.env.UPLOAD_DIR || join(root, "uploads"),
 } = {}) {
   if (!/^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/.test(passwordHash || ""))
     throw new Error("Set ADMIN_PASSWORD_HASH (npm run password)");
+  adminEmail = adminEmail.trim().toLowerCase();
   const store = createStore(pool);
   return http.createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -80,7 +83,76 @@ export function createApp({
         .map((s) => s.trim())
         .find((s) => s.startsWith("flux_session="))
         ?.slice(13);
-      if (path === "/api/login" && req.method === "POST") {
+      const adminSession =
+        token &&
+        (
+          await pool.query(
+            "SELECT token_hash FROM admin_sessions WHERE token_hash=$1 AND expires_at>$2",
+            [tokenHash(token), new Date()],
+          )
+        ).rows[0];
+      const member =
+        token &&
+        (
+          await pool.query(
+            "SELECT users.id,users.login,users.name FROM user_sessions JOIN users ON users.id=user_sessions.user_id WHERE user_sessions.token_hash=$1 AND user_sessions.expires_at>$2",
+            [tokenHash(token), new Date()],
+          )
+        ).rows[0];
+      const profile = adminSession
+        ? { role: "admin", name: "Администратор", email: adminEmail }
+        : member
+          ? {
+              id: member.id,
+              name: member.name,
+              email: member.login,
+              role: "user",
+            }
+          : null;
+      const setCookie = (id) =>
+        res.setHeader(
+          "Set-Cookie",
+          `flux_session=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${production ? "; Secure" : ""}`,
+        );
+      async function revoke() {
+        if (!token) return;
+        await pool.query("DELETE FROM user_sessions WHERE token_hash=$1", [
+          tokenHash(token),
+        ]);
+        await pool.query("DELETE FROM admin_sessions WHERE token_hash=$1", [
+          tokenHash(token),
+        ]);
+      }
+      if (path === "/api/profile" && req.method === "GET")
+        return json(200, profile);
+      if (path === "/api/logout" && req.method === "POST") {
+        await revoke();
+        res.setHeader(
+          "Set-Cookie",
+          `flux_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${production ? "; Secure" : ""}`,
+        );
+        return json(200, { ok: true });
+      }
+      if (path === "/api/profile" && req.method === "PUT") {
+        if (!member || adminSession)
+          throw fail(403, "Редактирование профиля недоступно");
+        const value = await body();
+        if (
+          typeof value.name !== "string" ||
+          !value.name.trim() ||
+          value.name.trim().length > 80
+        )
+          throw fail(400, "Укажите имя до 80 символов");
+        await pool.query("UPDATE users SET name=$2 WHERE id=$1", [
+          member.id,
+          value.name.trim(),
+        ]);
+        return json(200, { ...profile, name: value.name.trim() });
+      }
+      if (
+        ["/api/auth/login", "/api/auth/register"].includes(path) &&
+        req.method === "POST"
+      ) {
         const ip = req.socket.remoteAddress;
         await pool.query("DELETE FROM login_attempts WHERE expires_at < $1", [
           new Date(),
@@ -99,22 +171,103 @@ export function createApp({
         if (counted.rows[0].failures > 10)
           throw fail(429, "Слишком много попыток. Повторите через 15 минут");
         const value = await body();
-        if (!(await verifyPassword(value.password, passwordHash)))
-          throw fail(401, "Неверный пароль");
-        await pool.query("DELETE FROM login_attempts WHERE ip=$1", [ip]);
-        await pool.query("DELETE FROM admin_sessions WHERE expires_at < $1", [
-          new Date(),
-        ]);
-        const id = randomBytes(32).toString("hex");
-        await pool.query(
-          "INSERT INTO admin_sessions(token_hash,expires_at) VALUES($1,$2)",
-          [tokenHash(id), new Date(Date.now() + 8 * 3600000)],
-        );
-        res.setHeader(
-          "Set-Cookie",
-          `flux_session=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${production ? "; Secure" : ""}`,
-        );
-        return json(200, { ok: true });
+        {
+          const login =
+            typeof value.email === "string"
+              ? value.email.trim().toLowerCase()
+              : "";
+          if (login.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login))
+            throw fail(400, "Укажите корректную почту");
+          if (login === adminEmail) {
+            if (path === "/api/auth/register")
+              throw fail(409, "Эта почта уже используется. Войдите в аккаунт.");
+            if (!(await verifyPassword(value.password, passwordHash)))
+              throw fail(401, "Неверная почта или пароль");
+            await revoke();
+            await pool.query(
+              "DELETE FROM admin_sessions WHERE expires_at < $1",
+              [new Date()],
+            );
+            const id = randomBytes(32).toString("hex");
+            await pool.query(
+              "INSERT INTO admin_sessions(token_hash,expires_at) VALUES($1,$2)",
+              [tokenHash(id), new Date(Date.now() + 8 * 3600000)],
+            );
+            await pool.query("DELETE FROM login_attempts WHERE ip=$1", [ip]);
+            setCookie(id);
+            return json(200, {
+              role: "admin",
+              name: "Администратор",
+              email: adminEmail,
+            });
+          }
+          let account;
+          if (path === "/api/auth/register") {
+            if (
+              typeof value.name !== "string" ||
+              !value.name.trim() ||
+              value.name.trim().length > 80
+            )
+              throw fail(400, "Укажите имя до 80 символов");
+            if (
+              typeof value.password !== "string" ||
+              value.password.length < 16 ||
+              value.password.length > 128
+            )
+              throw fail(400, "Пароль: от 16 до 128 символов");
+            const hash = await hashPassword(value.password);
+            try {
+              account = (
+                await pool.query(
+                  "INSERT INTO users(id,login,name,password_hash) VALUES($1,$2,$3,$4) RETURNING id,login,name",
+                  [
+                    randomBytes(16).toString("hex"),
+                    login,
+                    value.name.trim(),
+                    hash,
+                  ],
+                )
+              ).rows[0];
+            } catch (error) {
+              if (error.code === "23505")
+                throw fail(
+                  409,
+                  "Эта почта уже используется. Войдите в аккаунт.",
+                );
+              throw error;
+            }
+          } else {
+            account = (
+              await pool.query(
+                "SELECT id,login,name,password_hash FROM users WHERE login=$1",
+                [login],
+              )
+            ).rows[0];
+            const valid = await verifyPassword(
+              value.password,
+              account?.password_hash || passwordHash,
+            );
+            if (!account || !valid)
+              throw fail(401, "Неверная почта или пароль");
+          }
+          await revoke();
+          await pool.query("DELETE FROM user_sessions WHERE expires_at<$1", [
+            new Date(),
+          ]);
+          const id = randomBytes(32).toString("hex");
+          await pool.query(
+            "INSERT INTO user_sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)",
+            [tokenHash(id), account.id, new Date(Date.now() + 8 * 3600000)],
+          );
+          await pool.query("DELETE FROM login_attempts WHERE ip=$1", [ip]);
+          setCookie(id);
+          return json(200, {
+            id: account.id,
+            email: account.login,
+            name: account.name,
+            role: "user",
+          });
+        }
       }
       if (path.startsWith("/api/admin")) {
         const session =
@@ -188,6 +341,19 @@ export function createApp({
           return json(200, { ok: true });
         }
       }
+      if (req.method === "GET" && path === "/api/organizers")
+        return json(200, listOrganizers(await store.all()));
+      if (req.method === "GET" && path === "/api/organizers/events") {
+        const events = organizerEvents(
+          await store.all(),
+          url.searchParams.get("name"),
+        );
+        if (!events.length) throw fail(404, "Организатор не найден");
+        return json(200, {
+          name: events[0].organizer.trim().replace(/\s+/g, " "),
+          events,
+        });
+      }
       if (req.method === "GET" && path === "/api/events")
         return json(
           200,
@@ -219,6 +385,8 @@ export function createApp({
         req.method === "GET" &&
         (path === "/" ||
           path === "/admin" ||
+          path === "/profile" ||
+          path === "/organizers" ||
           /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path))
       ) {
         const file = path.startsWith("/assets/") ? path.slice(1) : "index.html";
@@ -226,9 +394,11 @@ export function createApp({
           "Content-Type",
           file.endsWith(".js")
             ? "text/javascript"
-            : file.endsWith(".css")
-              ? "text/css"
-              : "text/html; charset=utf-8",
+            : file.endsWith(".woff2")
+              ? "font/woff2"
+              : file.endsWith(".css")
+                ? "text/css"
+                : "text/html; charset=utf-8",
         );
         return res.end(await readFile(join(root, "dist", file)));
       }
