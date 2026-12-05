@@ -1,4 +1,6 @@
 type View = "list" | "calendar";
+import { Icon } from "./icons";
+import fluxLogo from "./assets/flux.svg";
 export function Header({
   view,
   onNavigate,
@@ -9,7 +11,7 @@ export function Header({
   return (
     <header>
       <a className="logo" href="/">
-        флюкс<span>.</span>
+        <img src={fluxLogo} alt="Флюкс" />
       </a>
       <nav aria-label="Основная навигация">
         {(
@@ -58,18 +60,7 @@ export function Header({
         title="Профиль"
         aria-current={location.pathname === "/profile" ? "page" : undefined}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="22"
-          height="22"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="8" r="3.5" />
-          <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
-        </svg>
+        <Icon name="user" size={22} />
       </a>
     </header>
   );

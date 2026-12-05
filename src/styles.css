@@ -13,6 +13,35 @@
 .profile-button:hover {
   border-color: currentColor;
 }
+.button-icon,
+.logout-button,
+.close {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.admin-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+.admin-heading .title-page {
+  margin-bottom: var(--space-6);
+}
+.logout-button {
+  border: 0;
+  padding-inline: 0;
+  color: var(--color-muted);
+}
+.logout-button:hover {
+  color: var(--color-accent);
+}
+.admin-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 .profile-panel {
   max-width: var(--layout-form);
 }
@@ -149,13 +178,17 @@ header {
   border-bottom: var(--border);
 }
 .logo {
-  font-size: var(--text-logo);
-  line-height: 1;
-  font-weight: var(--font-weight-logo);
-  letter-spacing: var(--tracking-logo);
+  display: inline-flex;
+  align-items: center;
+  width: clamp(6.25rem, 12vw, 7.5rem);
+  line-height: 0;
   text-decoration: none;
 }
-.logo span,
+.logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 h1 span {
   color: var(--accent);
 }
@@ -395,7 +428,7 @@ dialog::backdrop {
   background: var(--color-backdrop);
 }
 .close {
-  display: block;
+  display: inline-flex;
   margin: 0 0 var(--space-6) auto;
 }
 

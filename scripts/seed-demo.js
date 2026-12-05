@@ -6,13 +6,12 @@ const pool = database(),
 try {
   await client.query("BEGIN");
   await client.query("LOCK TABLE events IN EXCLUSIVE MODE");
-  if ((await store.all()).length)
-    throw new Error("База не пуста. Существующие события сохранены.");
+  const existingIds = new Set((await store.all()).map((event) => event.id));
   const base = {
     status: "published",
     format: "Офлайн",
     city: "Москва",
-    cost: "unknown",
+    cost: "free",
     price: 0,
     program: "",
     address: "",
@@ -84,11 +83,66 @@ try {
       address: "Некрасова, 3–5",
       registrationUrl: "https://2026.goldenbee.org/",
     },
+    {
+      title: "Школа дизайна: открытый разбор портфолио",
+      organizer: "Школа дизайна НИУ ВШЭ",
+      startsAt: "2026-12-10T19:00:00+03:00",
+      endsAt: "2026-12-10T21:00:00+03:00",
+      type: "Лекция",
+      topic: "Карьера",
+      description:
+        "Практический разбор портфолио и разговор о том, как показывать процесс работы.",
+      address: "Онлайн",
+      registrationUrl: "https://design.hse.ru/",
+    },
+    {
+      title: "Сбор дизайн: вечер коротких историй",
+      organizer: "Сбор дизайн",
+      startsAt: "2026-12-17T19:30:00+03:00",
+      endsAt: "2026-12-17T22:00:00+03:00",
+      type: "Митап",
+      topic: "Нетворкинг",
+      description:
+        "Короткие выступления практиков о решениях, которые меняют дизайн-проекты.",
+      address: "Москва",
+      registrationUrl: "https://t.me/sbor_design",
+    },
+    {
+      title: "Red Collar: дизайн цифровых продуктов",
+      organizer: "Red Collar",
+      startsAt: "2027-01-14T19:00:00+03:00",
+      endsAt: "2027-01-14T21:00:00+03:00",
+      city: "Онлайн",
+      format: "Онлайн",
+      type: "Лекция",
+      topic: "Продуктовый дизайн",
+      description:
+        "Разговор о визуальной системе, исследованиях и командной работе над продуктом.",
+      registrationUrl: "https://redcollar.co/",
+    },
+    {
+      title: "Ozon Design: как устроена большая дизайн-система",
+      organizer: "Ozon Design",
+      startsAt: "2027-01-28T19:00:00+03:00",
+      endsAt: "2027-01-28T21:00:00+03:00",
+      city: "Онлайн",
+      format: "Онлайн",
+      type: "Лекция",
+      topic: "Продуктовый дизайн",
+      description:
+        "Публичный разговор о масштабировании компонентов, контента и процессов.",
+      registrationUrl: "https://design.ozon.ru/",
+    },
   ];
-  for (const [i, entry] of entries.entries())
-    await store.insert(validateEvent({ ...base, ...entry }, `event-${i + 1}`));
+  let added = 0;
+  for (const [i, entry] of entries.entries()) {
+    const id = `event-${i + 1}`;
+    if (existingIds.has(id)) continue;
+    await store.insert(validateEvent({ ...base, ...entry }, id));
+    added += 1;
+  }
   await client.query("COMMIT");
-  console.log("Добавлено 5 событий.");
+  console.log(`Добавлено ${added} событий.`);
 } catch (error) {
   await client.query("ROLLBACK");
   throw error;

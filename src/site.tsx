@@ -11,6 +11,8 @@ import {
   topics,
   types,
 } from "./shared";
+import { Icon } from "./icons";
+import fluxLogo from "./assets/flux.svg";
 type View = "list" | "calendar";
 const names: Record<View, string> = {
   list: "Афиша",
@@ -133,7 +135,7 @@ export function Detail({
   return (
     <dialog ref={ref} onClose={close} aria-label="Событие">
       <button className="close" onClick={() => ref.current?.close()}>
-        Закрыть ×
+        Закрыть <Icon name="x" />
       </button>
       {error ? (
         <p role="alert">{error}</p>
@@ -356,8 +358,8 @@ export function Afisha() {
               {select(
                 "cost",
                 "Стоимость",
-                ["free", "paid", "unknown"],
-                ["Бесплатно", "Платно", "Не указана"],
+                ["free", "paid"],
+                ["Бесплатно", "Платно"],
               )}
               <label>
                 Дата
@@ -463,7 +465,7 @@ export function Afisha() {
       </main>
       <footer>
         <a className="logo" href="/">
-          флюкс.
+          <img src={fluxLogo} alt="Флюкс" />
         </a>
       </footer>
       {detail && (

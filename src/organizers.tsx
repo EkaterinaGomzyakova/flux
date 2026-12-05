@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Header } from "./header";
 import { Detail, EventCard, readHash } from "./site";
 import { api, EventRecord, organizerHref } from "./shared";
+import { Icon } from "./icons";
+import fluxLogo from "./assets/flux.svg";
 
 type Organizer = { name: string; eventCount: number };
 type OrganizerPage = { name: string; events: EventRecord[] };
@@ -171,7 +173,7 @@ export function Organizers() {
                       <span className="organizer-count">
                         {eventCount(organizer.eventCount)}
                       </span>
-                      <span aria-hidden="true">↗</span>
+                      <Icon name="arrow-up-right" />
                     </a>
                   </li>
                 ))}
@@ -189,7 +191,7 @@ export function Organizers() {
       </main>
       <footer>
         <a className="logo" href="/">
-          флюкс.
+          <img src={fluxLogo} alt="Флюкс" />
         </a>
       </footer>
       {detail && (

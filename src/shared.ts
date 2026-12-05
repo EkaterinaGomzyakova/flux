@@ -14,7 +14,7 @@ export interface EventRecord {
   type: string;
   format: string;
   status: "draft" | "published";
-  cost: "free" | "paid" | "unknown";
+  cost: "free" | "paid";
   price: number;
 }
 export const organizerHref = (name: string) =>
@@ -41,15 +41,11 @@ export const dateText = (value: string) =>
     minute: "2-digit",
   }).format(new Date(value));
 export const priceText = (e: EventRecord) =>
-  e.cost === "free"
-    ? "Бесплатно"
-    : e.cost === "paid"
-      ? `${e.price.toLocaleString("ru-RU")} ₽`
-      : "Стоимость уточняется";
+  e.cost === "free" ? "Бесплатно" : `${e.price.toLocaleString("ru-RU")} ₽`;
 export async function api<T>(
   path: string,
   method = "GET",
-  data?: unknown,
+  data?: object,
 ): Promise<T> {
   const response = await fetch(path, {
     method,

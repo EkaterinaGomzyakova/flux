@@ -1,6 +1,7 @@
 import { Header } from "./header";
 import { FormEvent, useEffect, useState } from "react";
 import { api, dateText, EventRecord, topics, types } from "./shared";
+import { Icon } from "./icons";
 
 type Draft = Partial<EventRecord>;
 const dateInput = (v?: string) =>
@@ -128,7 +129,27 @@ export function Admin({
     <>
       <Header />
       <main className="admin-main">
-        <h1 className="title-page">События</h1>
+        <div className="admin-heading">
+          <h1 className="title-page">События</h1>
+          {signed && (
+            <button
+              className="logout-button"
+              onClick={async () => {
+                try {
+                  await api("/api/admin/logout", "POST", {});
+                  setSigned(false);
+                  setEditing(null);
+                  onLogout?.();
+                } catch (e) {
+                  notify((e as Error).message, true);
+                }
+              }}
+            >
+              <Icon name="log-out" />
+              Выйти
+            </button>
+          )}
+        </div>
         <p role="status" aria-live="polite" className={error ? "error" : ""}>
           {message}
         </p>
@@ -140,21 +161,8 @@ export function Admin({
           <>
             <div className="admin-tools">
               <button className="primary" onClick={() => edit({})}>
+                <Icon name="plus" />
                 Добавить событие
-              </button>
-              <button
-                onClick={async () => {
-                  try {
-                    await api("/api/admin/logout", "POST", {});
-                    setSigned(false);
-                    setEditing(null);
-                    onLogout?.();
-                  } catch (e) {
-                    notify((e as Error).message, true);
-                  }
-                }}
-              >
-                Выйти
               </button>
             </div>
             {editing !== null ? (
@@ -225,8 +233,8 @@ export function Admin({
                 {select(
                   "cost",
                   "Стоимость",
-                  ["unknown", "free", "paid"],
-                  ["Уточняется", "Бесплатно", "Платно"],
+                  ["free", "paid"],
+                  ["Бесплатно", "Платно"],
                 )}
                 <label>
                   Цена, ₽
