@@ -2,7 +2,7 @@
   font-family: "Allo", Arial, sans-serif;
   font-weight: 400;
   font-optical-sizing: auto;
-  font-variation-settings: "ROND" 20;
+  font-variation-settings: "ROND" 0;
   color: #20211e;
   background: #fafaf8;
   font-synthesis: none;
@@ -723,7 +723,7 @@ h1,
 .event .poster-title {
   font-weight: 760;
   font-variation-settings:
-    "ROND" 75,
+    "ROND" 10,
     "opsz" 32;
   letter-spacing: -0.025em;
 }
