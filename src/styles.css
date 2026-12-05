@@ -430,7 +430,7 @@ footer {
   position: relative;
   width: 100%;
   max-width: none;
-  min-height: 26rem;
+  min-height: 40rem;
   overflow: hidden;
   background: linear-gradient(to top, #c9e1ea 0%, transparent 72%);
   display: flex;
@@ -809,7 +809,7 @@ dialog::backdrop {
     padding: var(--space-6);
   }
   footer {
-    min-height: 20rem;
+    min-height: 30rem;
     padding: var(--space-7) var(--page-gutter);
     flex-wrap: wrap;
     gap: var(--space-4);
