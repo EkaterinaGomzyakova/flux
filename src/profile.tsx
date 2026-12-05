@@ -63,7 +63,7 @@ export function Profile() {
     <>
       <Header />
       <main className="admin-main">
-        <h1 className="detail-title">
+        <h1 className="title-page">
           {account ? "Профиль" : mode === "register" ? "Регистрация" : "Вход"}
         </h1>
         <p role="status" aria-live="polite">
@@ -73,7 +73,7 @@ export function Profile() {
           <p>Загрузка…</p>
         ) : account ? (
           <section className="profile-panel">
-            <p className="profile-name">{account.name}</p>
+            <h2 className="profile-name title-section">{account.name}</h2>
             <p className="muted">{account.email}</p>
             {account.role === "user" && (
               <form className="form-stack" onSubmit={save}>

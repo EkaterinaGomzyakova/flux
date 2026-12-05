@@ -128,7 +128,7 @@ export function Admin({
     <>
       <Header />
       <main className="admin-main">
-        <h1 className="detail-title">События</h1>
+        <h1 className="title-page">События</h1>
         <p role="status" aria-live="polite" className={error ? "error" : ""}>
           {message}
         </p>
@@ -163,7 +163,7 @@ export function Admin({
                 className="editor"
                 onSubmit={save}
               >
-                <h2 className="full">
+                <h2 className="full title-section">
                   {editing.id ? "Редактировать событие" : "Новое событие"}
                 </h2>
                 {field("title", "Название", true)}
@@ -290,7 +290,7 @@ export function Admin({
                 .map((e) => (
                   <article className="admin-item" key={e.id}>
                     <div>
-                      <h3>{e.title}</h3>
+                      <h2 className="title-card">{e.title}</h2>
                       <p className="muted">
                         {e.status === "published" ? "Опубликовано" : "Черновик"}{" "}
                         · {e.city} · {dateText(e.startsAt)} МСК

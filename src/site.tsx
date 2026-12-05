@@ -84,11 +84,11 @@ export function EventCard({
         ) : (
           <div className="poster">
             <small>{e.organizer || "Флюкс"}</small>
-            <h3 className="poster-title">{e.title}</h3>
+            <h2 className="title-poster">{e.title}</h2>
             <small>{e.topic}</small>
           </div>
         )}
-        {e.coverUrl && <h3>{e.title}</h3>}
+        {e.coverUrl && <h2 className="title-card">{e.title}</h2>}
       </button>
       <div className="event-bottom">
         <span>{priceText(e)}</span>
@@ -144,7 +144,7 @@ export function Detail({
           <p className="eyebrow">
             {event.type} · {event.topic}
           </p>
-          <h2 className="detail-title">{event.title}</h2>
+          <h2 className="title-page">{event.title}</h2>
           <div className="detail-facts">
             <div>
               {dateText(event.startsAt)} МСК
@@ -166,7 +166,7 @@ export function Detail({
           <p className="detail-copy">{event.description}</p>
           {event.program && (
             <>
-              <h3>Программа</h3>
+              <h3 className="title-subsection">Программа</h3>
               <p className="detail-copy">{event.program}</p>
             </>
           )}
@@ -331,7 +331,7 @@ export function Afisha() {
       <Header view={view} onNavigate={setView} />
       <main id="content">
         <section className="hero">
-          <h1>
+          <h1 className="title-display">
             Афиша
             <br />
             дизайн-событий
@@ -381,13 +381,13 @@ export function Afisha() {
                 >
                   Раньше
                 </button>
-                <h3>
+                <h2 className="title-subsection">
                   {new Intl.DateTimeFormat("ru-RU", {
                     month: "long",
                     year: "numeric",
                     timeZone: "UTC",
                   }).format(new Date(`${month}-01T12:00:00Z`))}
-                </h3>
+                </h2>
                 <button
                   onClick={() => changeMonth(1)}
                   aria-label="Следующий месяц"

@@ -96,7 +96,7 @@ export function Organizers() {
       <main>
         <section className="hero">
           {requested && <a href="/organizers">Все организаторы</a>}
-          <h1 className="organizer-title">
+          <h1 className="organizer-title title-display">
             {page?.name || requested || "Организаторы"}
           </h1>
         </section>
@@ -166,7 +166,9 @@ export function Organizers() {
                 {shown.map((organizer) => (
                   <li key={organizer.name}>
                     <a href={organizerHref(organizer.name)}>
-                      <span className="organizer-name">{organizer.name}</span>
+                      <h2 className="organizer-name title-list">
+                        {organizer.name}
+                      </h2>
                       <span className="organizer-count">
                         {eventCount(organizer.eventCount)}
                       </span>
