@@ -397,6 +397,7 @@ export function createApp({
         (path === "/" ||
           path === "/admin" ||
           path === "/profile" ||
+          path === "/suggest" ||
           path === "/organizers" ||
           /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path))
       ) {
