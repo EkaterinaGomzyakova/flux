@@ -366,9 +366,11 @@ export function createApp({
           "Content-Type",
           file.endsWith(".js")
             ? "text/javascript"
-            : file.endsWith(".css")
-              ? "text/css"
-              : "text/html; charset=utf-8",
+            : file.endsWith(".woff2")
+              ? "font/woff2"
+              : file.endsWith(".css")
+                ? "text/css"
+                : "text/html; charset=utf-8",
         );
         return res.end(await readFile(join(root, "dist", file)));
       }

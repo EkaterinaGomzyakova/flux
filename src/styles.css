@@ -7,17 +7,16 @@
   --accent: #596c35;
 }
 @font-face {
-  font-family: "Onweer Local";
-  src:
-    local("Onweer Var Regular"), local("Onweer Var"), local("Onweer Variable"),
-    local("Onweer-Var_Combined_FuFo_v01");
-  font-weight: 100 900;
+  /* Greenpoint Sans by Sasha Denisova — https://www.sashadenisova.xyz/greenpointsans */
+  font-family: "Greenpoint Sans";
+  src: url("./assets/GreenpointSans-Regular.woff2") format("woff2");
+  font-weight: 400;
   font-display: swap;
 }
 h1,
 .detail-title,
 .event .poster-title {
-  font-family: "Onweer Local", "Onweer Variable", Arial, sans-serif;
+  font-family: "Greenpoint Sans", Arial, sans-serif;
 }
 .profile-button {
   display: flex;
