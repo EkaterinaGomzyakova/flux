@@ -1,4 +1,5 @@
 import { Header } from "./header";
+import { Admin } from "./admin";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "./shared";
 type Account = { name: string; login: string; role: "user" | "admin" };
@@ -49,6 +50,17 @@ export function Profile() {
       setBusy(false);
     }
   }
+  if (account?.role === "admin")
+    return (
+      <Admin
+        authorized
+        onLogout={() => {
+          setAccount(null);
+          setMode("admin");
+          setMessage("");
+        }}
+      />
+    );
   return (
     <>
       <Header />
@@ -62,9 +74,7 @@ export function Profile() {
         ) : account ? (
           <section className="profile-panel">
             <p className="profile-name">{account.name}</p>
-            <p className="muted">
-              {account.role === "admin" ? "Администратор" : `@${account.login}`}
-            </p>
+            <p className="muted">@{account.login}</p>
             {account.role === "user" && (
               <form className="form-stack" onSubmit={save}>
                 <label>
@@ -79,11 +89,6 @@ export function Profile() {
                 </label>
                 <button disabled={busy}>Сохранить</button>
               </form>
-            )}
-            {account.role === "admin" && (
-              <a className="primary" href="/admin">
-                Управление событиями
-              </a>
             )}
             <button
               className="profile-logout"

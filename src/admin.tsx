@@ -7,8 +7,11 @@ const dateInput = (v?: string) =>
   v
     ? new Date(new Date(v).getTime() + 3 * 3600000).toISOString().slice(0, 16)
     : "";
-export function Admin() {
-  const [signed, setSigned] = useState(false),
+export function Admin({
+  authorized = false,
+  onLogout,
+}: { authorized?: boolean; onLogout?: () => void } = {}) {
+  const [signed, setSigned] = useState(authorized),
     [events, setEvents] = useState<EventRecord[]>([]),
     [message, setMessage] = useState(""),
     [error, setError] = useState(false),
@@ -172,6 +175,7 @@ export function Admin() {
                     await api("/api/admin/logout", "POST", {});
                     setSigned(false);
                     setEditing(null);
+                    onLogout?.();
                   } catch (e) {
                     notify((e as Error).message, true);
                   }
