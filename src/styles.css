@@ -1,6 +1,7 @@
 :root {
   font-family: "Allo", Arial, sans-serif;
   font-weight: 400;
+  letter-spacing: normal;
   font-optical-sizing: auto;
   font-variation-settings: "ROND" 0;
   color: #20211e;
@@ -42,7 +43,7 @@ h1,
 }
 .profile-name {
   font-size: 28px;
-  letter-spacing: -1px;
+  letter-spacing: normal;
   margin-bottom: 0;
 }
 .profile-tabs {
@@ -186,14 +187,14 @@ p {
 }
 h2 {
   font-size: 30px;
-  letter-spacing: -1px;
+  letter-spacing: normal;
   font-weight: 500;
   margin: 0 0 28px;
 }
 h3 {
   font-weight: 500;
   font-size: 24px;
-  letter-spacing: -0.5px;
+  letter-spacing: normal;
 }
 .muted,
 .meta {
