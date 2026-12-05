@@ -431,7 +431,7 @@ footer {
   width: 100%;
   max-width: none;
   margin-top: -8rem;
-  min-height: 40rem;
+  min-height: 48rem;
   overflow: hidden;
   background: linear-gradient(to top, #c9e1ea 0%, transparent 72%);
   display: flex;
@@ -443,14 +443,14 @@ footer {
   position: absolute;
   z-index: 0;
   right: 0;
-  bottom: -5rem;
+  bottom: 10rem;
   left: 0;
   pointer-events: none;
 }
 .footer-logo-art .flux-logo {
   width: 100%;
   height: auto;
-  color: #c9e1ea;
+  color: var(--color-text);
 }
 .footer-nav {
   position: absolute;
@@ -811,7 +811,7 @@ dialog::backdrop {
     padding: var(--space-6);
   }
   footer {
-    min-height: 30rem;
+    min-height: 36rem;
     padding: var(--space-7) var(--page-gutter);
     flex-wrap: wrap;
     gap: var(--space-4);
