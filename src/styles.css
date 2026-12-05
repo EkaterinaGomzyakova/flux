@@ -456,7 +456,7 @@ footer {
   position: absolute;
   z-index: 1;
   top: auto;
-  bottom: 6rem;
+  bottom: 14rem;
   left: 50%;
   display: flex;
   gap: var(--space-7);
@@ -470,7 +470,7 @@ footer {
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  bottom: var(--space-7);
+  bottom: 10rem;
   left: 50%;
   border-radius: 50%;
   color: var(--color-on-accent);
@@ -818,7 +818,7 @@ dialog::backdrop {
   }
   .footer-nav {
     top: auto;
-    bottom: 6rem;
+    bottom: 14rem;
   }
   footer span {
     width: 100%;
