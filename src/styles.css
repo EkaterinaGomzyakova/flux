@@ -723,7 +723,7 @@ dialog::backdrop {
 h1,
 .detail-title,
 .event .poster-title {
-  font-weight: 760;
+  font-weight: 680;
   font-variation-settings:
     "ROND" 10,
     "opsz" 32;
