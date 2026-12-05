@@ -269,6 +269,17 @@ export function createApp({
           });
         }
       }
+      if (path === "/api/event-proposals" && req.method === "POST") {
+        let event;
+        const input = await body();
+        try {
+          event = validateEvent({ ...input, status: "draft", coverUrl: "" });
+        } catch (error) {
+          throw fail(400, error.message);
+        }
+        await store.insert(event);
+        return json(201, { ok: true });
+      }
       if (path.startsWith("/api/admin")) {
         const session =
           token &&

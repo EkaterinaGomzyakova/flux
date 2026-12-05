@@ -52,6 +52,9 @@ export function Header({
         >
           Организаторы
         </a>
+        <a className="suggest-event-link" href="/suggest">
+          Предложить событие
+        </a>
       </nav>
       <a
         className="profile-button"

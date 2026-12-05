@@ -219,6 +219,17 @@ nav a {
 nav a[aria-current="page"] {
   border-bottom: var(--border-strong);
 }
+.suggest-event-link {
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-background);
+  background: var(--color-text);
+  border-radius: var(--radius-sm);
+}
+.suggest-event-link:hover,
+.suggest-event-link:focus-visible {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
 .admin-link {
   font-size: var(--text-small);
   color: var(--color-muted);
@@ -456,7 +467,7 @@ footer {
   position: absolute;
   z-index: 1;
   top: auto;
-  bottom: 5rem;
+  bottom: 7rem;
   left: 50%;
   display: flex;
   gap: var(--space-7);
@@ -470,7 +481,7 @@ footer {
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  bottom: 0.75rem;
+  bottom: 2.5rem;
   left: 50%;
   border-radius: 50%;
   color: var(--color-on-accent);
@@ -822,10 +833,10 @@ dialog::backdrop {
   }
   .footer-nav {
     top: auto;
-    bottom: 5.25rem;
+    bottom: 6.25rem;
   }
   .telegram-link {
-    bottom: 1rem;
+    bottom: 2rem;
   }
   footer span {
     width: 100%;

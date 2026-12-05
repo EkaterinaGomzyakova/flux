@@ -11,7 +11,8 @@ const dateInput = (v?: string) =>
 export function Admin({
   authorized = false,
   onLogout,
-}: { authorized?: boolean; onLogout?: () => void } = {}) {
+  proposal = false,
+}: { authorized?: boolean; onLogout?: () => void; proposal?: boolean } = {}) {
   const [signed, setSigned] = useState(authorized),
     [events, setEvents] = useState<EventRecord[]>([]),
     [message, setMessage] = useState(""),
@@ -34,9 +35,15 @@ export function Admin({
     }
   }
   useEffect(() => {
-    void refresh();
-    document.title = "Редакция — Флюкс";
-  }, []);
+    if (proposal) {
+      setSigned(true);
+      setEditing({});
+      document.title = "Предложить событие — Флюкс";
+    } else {
+      void refresh();
+      document.title = "Редакция — Флюкс";
+    }
+  }, [proposal]);
   function edit(event: Draft) {
     setEditing(event);
     setCover(event.coverUrl || "");
@@ -48,18 +55,25 @@ export function Admin({
     setBusy(true);
     try {
       await api(
-        `/api/admin/events${editing?.id ? "/" + editing.id : ""}`,
+        proposal
+          ? "/api/event-proposals"
+          : `/api/admin/events${editing?.id ? "/" + editing.id : ""}`,
         editing?.id ? "PUT" : "POST",
         {
           ...data,
           startsAt: data.startsAt + ":00+03:00",
           endsAt: data.endsAt + ":00+03:00",
           coverUrl: cover,
+          ...(proposal ? { status: "draft" } : {}),
         },
       );
       setEditing(null);
-      await refresh();
-      notify("Событие сохранено.");
+      if (!proposal) await refresh();
+      notify(
+        proposal
+          ? "Событие отправлено на модерацию. Мы рассмотрим его в течение 3 дней."
+          : "Событие сохранено.",
+      );
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       notify((e as Error).message, true);
@@ -130,7 +144,9 @@ export function Admin({
       <Header />
       <main className="admin-main">
         <div className="admin-heading">
-          <h1 className="title-page">События</h1>
+          <h1 className="title-page">
+            {proposal ? "Предложить событие" : "События"}
+          </h1>
           {signed && (
             <button
               className="logout-button"
@@ -150,6 +166,12 @@ export function Admin({
             </button>
           )}
         </div>
+        {proposal && (
+          <p className="notice proposal-notice">
+            Заполните форму — событие будет отправлено на модерацию. Мы
+            рассмотрим предложение в течение 3 дней.
+          </p>
+        )}
         <p role="status" aria-live="polite" className={error ? "error" : ""}>
           {message}
         </p>
@@ -159,12 +181,12 @@ export function Admin({
           </a>
         ) : (
           <>
-            <div className="admin-tools">
+            {!proposal && <div className="admin-tools">
               <button className="primary" onClick={() => edit({})}>
                 <Icon name="plus" />
                 Добавить событие
               </button>
-            </div>
+            </div>}
             {editing !== null ? (
               <form
                 key={editing.id || "new"}
@@ -255,15 +277,17 @@ export function Admin({
                     defaultValue={editing.registrationUrl}
                   />
                 </label>
-                <label className="full">
-                  Обложка — PNG, JPEG или WebP до 5 МБ
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    disabled={busy}
-                    onChange={(e) => upload(e.target.files?.[0])}
-                  />
-                </label>
+                {!proposal && (
+                  <label className="full">
+                    Обложка — PNG, JPEG или WebP до 5 МБ
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={busy}
+                      onChange={(e) => upload(e.target.files?.[0])}
+                    />
+                  </label>
+                )}
                 {cover && (
                   <div className="full">
                     <img
@@ -276,7 +300,7 @@ export function Admin({
                     </button>
                   </div>
                 )}
-                {select(
+                {!proposal && select(
                   "status",
                   "Статус",
                   ["draft", "published"],
@@ -284,7 +308,7 @@ export function Admin({
                 )}
                 <div className="actions full">
                   <button className="primary" disabled={busy}>
-                    Сохранить
+                    {proposal ? "Отправить на модерацию" : "Сохранить"}
                   </button>
                   <button type="button" onClick={() => setEditing(null)}>
                     Отмена
