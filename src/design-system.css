@@ -68,7 +68,7 @@
   --text-small: 0.875rem;
   --text-base: 1rem;
   --text-lead: 1.125rem;
-  --text-display: clamp(4rem, 9.5vw, 9rem);
+  --text-display: clamp(3.5rem, 7.5vw, 7rem);
   --text-page: clamp(2rem, 5vw, 3.5rem);
   --text-section: clamp(1.75rem, 3vw, 1.875rem);
   --text-subsection: clamp(1.25rem, 2.4vw, 1.5rem);
@@ -195,7 +195,7 @@ h1,
 @media (max-width: 600px) {
   :root {
     --page-gutter: var(--space-5);
-    --text-display: clamp(2rem, 10.8vw, 3.75rem);
+    --text-display: clamp(2rem, 9vw, 3rem);
     --text-poster: 2.25rem;
     --text-logo: 2.25rem;
     --text-subsection: 1.25rem;
