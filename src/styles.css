@@ -430,6 +430,7 @@ footer {
   position: relative;
   width: 100%;
   max-width: none;
+  margin-top: -8rem;
   min-height: 40rem;
   overflow: hidden;
   background: linear-gradient(to top, #c9e1ea 0%, transparent 72%);
@@ -454,7 +455,8 @@ footer {
 .footer-nav {
   position: absolute;
   z-index: 1;
-  top: 68%;
+  top: auto;
+  bottom: 6rem;
   left: 50%;
   display: flex;
   gap: var(--space-7);
@@ -815,7 +817,8 @@ dialog::backdrop {
     gap: var(--space-4);
   }
   .footer-nav {
-    top: 62%;
+    top: auto;
+    bottom: 6rem;
   }
   footer span {
     width: 100%;
