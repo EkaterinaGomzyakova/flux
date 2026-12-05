@@ -12,7 +12,7 @@ import {
   types,
 } from "./shared";
 import { Icon } from "./icons";
-import fluxLogo from "./assets/flux.svg";
+import { FluxLogo } from "./flux-logo";
 type View = "list" | "calendar";
 const names: Record<View, string> = {
   list: "Афиша",
@@ -117,7 +117,8 @@ export function Detail({
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     [event, setEvent] = useState<EventRecord>(),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [bookmarked, setBookmarked] = useState(false);
   useEffect(() => {
     ref.current?.showModal();
     let active = true;
@@ -132,10 +133,30 @@ export function Detail({
       active = false;
     };
   }, [id]);
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem("flux-bookmarks") || "[]");
+    setBookmarked(Array.isArray(saved) && saved.includes(id));
+  }, [id]);
+  function toggleBookmark() {
+    const saved = JSON.parse(localStorage.getItem("flux-bookmarks") || "[]");
+    const bookmarks = Array.isArray(saved)
+      ? saved.filter((value) => typeof value === "string")
+      : [];
+    const next = bookmarks.includes(id)
+      ? bookmarks.filter((value) => value !== id)
+      : [...bookmarks, id];
+    localStorage.setItem("flux-bookmarks", JSON.stringify(next));
+    setBookmarked(next.includes(id));
+  }
   return (
     <dialog ref={ref} onClose={close} aria-label="Событие">
-      <button className="close" onClick={() => ref.current?.close()}>
-        Закрыть <Icon name="x" />
+      <button
+        className="close"
+        aria-label="Закрыть"
+        title="Закрыть"
+        onClick={() => ref.current?.close()}
+      >
+        <Icon name="x" size={22} />
       </button>
       {error ? (
         <p role="alert">{error}</p>
@@ -143,9 +164,10 @@ export function Detail({
         <p>Загрузка…</p>
       ) : (
         <>
-          <p className="eyebrow">
-            {event.type} · {event.topic}
-          </p>
+          <div className="event-tags" aria-label="Категории события">
+            <span className="event-tag">{event.type}</span>
+            <span className="event-tag">{event.topic}</span>
+          </div>
           <h2 className="title-page">{event.title}</h2>
           <div className="detail-facts">
             <div>
@@ -183,7 +205,15 @@ export function Detail({
                 Сайт организатора
               </a>
             )}
-            <a href={`/api/events/${event.id}.ics`}>В календарь</a>
+            <button
+              className="bookmark-action"
+              type="button"
+              aria-pressed={bookmarked}
+              onClick={toggleBookmark}
+            >
+              <Icon name="bookmark" size={18} />
+              {bookmarked ? "В закладках" : "Добавить в закладки"}
+            </button>
             {bot && (
               <a
                 href={`https://t.me/${bot}?start=event_${event.id}`}
@@ -465,8 +495,13 @@ export function Afisha() {
       </main>
       <footer>
         <a className="logo" href="/">
-          <img src={fluxLogo} alt="Флюкс" />
+          <FluxLogo />
         </a>
+        <nav className="footer-nav" aria-label="Навигация в подвале">
+          <a href="/">Афиша</a>
+          <a href="/?view=calendar">Календарь</a>
+          <a href="/organizers">Организаторы</a>
+        </nav>
       </footer>
       {detail && (
         <Detail

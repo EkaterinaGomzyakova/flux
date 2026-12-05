@@ -1,6 +1,6 @@
 type View = "list" | "calendar";
 import { Icon } from "./icons";
-import fluxLogo from "./assets/flux.svg";
+import { FluxLogo } from "./flux-logo";
 export function Header({
   view,
   onNavigate,
@@ -11,7 +11,7 @@ export function Header({
   return (
     <header>
       <a className="logo" href="/">
-        <img src={fluxLogo} alt="Флюкс" />
+        <FluxLogo />
       </a>
       <nav aria-label="Основная навигация">
         {(

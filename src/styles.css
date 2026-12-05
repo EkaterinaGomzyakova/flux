@@ -180,7 +180,7 @@ header {
 .logo {
   display: inline-flex;
   align-items: center;
-  width: clamp(6.25rem, 12vw, 7.5rem);
+  width: clamp(9rem, 12vw, 11rem);
   line-height: 0;
   text-decoration: none;
 }
@@ -188,6 +188,17 @@ header {
   display: block;
   width: 100%;
   height: auto;
+}
+.flux-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--color-text);
+  transition: color 160ms ease;
+}
+.logo:hover .flux-logo,
+.logo:focus-visible .flux-logo {
+  color: var(--color-accent);
 }
 h1 span {
   color: var(--accent);
@@ -219,6 +230,18 @@ nav a[aria-current="page"] {
   text-transform: uppercase;
   font-size: var(--text-caption);
   letter-spacing: var(--tracking-label);
+}
+.event-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.event-tag {
+  border: var(--border);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-caption);
+  line-height: 1.2;
 }
 
 p {
@@ -403,11 +426,22 @@ select {
   max-width: 680px;
 }
 footer {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-7);
   padding: var(--space-8) var(--page-gutter);
   border-top: var(--border);
+}
+footer .logo {
+  align-self: flex-start;
+}
+.footer-nav {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  gap: var(--space-7);
+  transform: translateX(-50%);
 }
 footer span {
   margin-left: auto;
@@ -429,7 +463,16 @@ dialog::backdrop {
 }
 .close {
   display: inline-flex;
-  margin: 0 0 var(--space-6) auto;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .detail-copy {
@@ -449,6 +492,11 @@ dialog::backdrop {
   gap: var(--space-3);
   flex-wrap: wrap;
   margin-top: var(--space-6);
+}
+.bookmark-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .actions a,
 .primary {
@@ -727,6 +775,13 @@ dialog::backdrop {
     padding: var(--space-7) var(--page-gutter);
     flex-wrap: wrap;
     gap: var(--space-4);
+  }
+  .footer-nav {
+    position: static;
+    width: 100%;
+    justify-content: center;
+    transform: none;
+    order: 3;
   }
   footer span {
     width: 100%;

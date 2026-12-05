@@ -3,7 +3,7 @@ import { Header } from "./header";
 import { Detail, EventCard, readHash } from "./site";
 import { api, EventRecord, organizerHref } from "./shared";
 import { Icon } from "./icons";
-import fluxLogo from "./assets/flux.svg";
+import { FluxLogo } from "./flux-logo";
 
 type Organizer = { name: string; eventCount: number };
 type OrganizerPage = { name: string; events: EventRecord[] };
@@ -191,8 +191,13 @@ export function Organizers() {
       </main>
       <footer>
         <a className="logo" href="/">
-          <img src={fluxLogo} alt="Флюкс" />
+          <FluxLogo />
         </a>
+        <nav className="footer-nav" aria-label="Навигация в подвале">
+          <a href="/">Афиша</a>
+          <a href="/?view=calendar">Календарь</a>
+          <a href="/organizers">Организаторы</a>
+        </nav>
       </footer>
       {detail && (
         <Detail

@@ -1,4 +1,5 @@
-type IconName = "user" | "plus" | "log-out" | "x" | "arrow-up-right";
+type IconName =
+  "user" | "plus" | "log-out" | "x" | "arrow-up-right" | "bookmark";
 
 export function Icon({
   name,
@@ -44,6 +45,12 @@ export function Icon({
     return (
       <svg {...common}>
         <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    );
+  if (name === "bookmark")
+    return (
+      <svg {...common}>
+        <path d="M6 3h12v18l-6-4-6 4V3Z" />
       </svg>
     );
   return (
