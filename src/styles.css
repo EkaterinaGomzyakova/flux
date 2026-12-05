@@ -427,17 +427,30 @@ select {
 }
 footer {
   position: relative;
+  min-height: 14rem;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: var(--space-7);
   padding: var(--space-8) var(--page-gutter);
   border-top: var(--border);
 }
-footer .logo {
-  align-self: flex-start;
+.footer-logo-art {
+  position: absolute;
+  z-index: 0;
+  right: -3%;
+  bottom: -2.5rem;
+  left: -3%;
+  color: #c9e5ee;
+  pointer-events: none;
+}
+.footer-logo-art .flux-logo {
+  width: 100%;
+  height: auto;
 }
 .footer-nav {
   position: absolute;
+  z-index: 1;
   left: 50%;
   display: flex;
   gap: var(--space-7);
@@ -772,6 +785,7 @@ dialog::backdrop {
     padding: var(--space-6);
   }
   footer {
+    min-height: 12rem;
     padding: var(--space-7) var(--page-gutter);
     flex-wrap: wrap;
     gap: var(--space-4);

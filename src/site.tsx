@@ -494,9 +494,9 @@ export function Afisha() {
         </section>
       </main>
       <footer>
-        <a className="logo" href="/">
+        <div className="footer-logo-art" aria-hidden="true">
           <FluxLogo />
-        </a>
+        </div>
         <nav className="footer-nav" aria-label="Навигация в подвале">
           <a href="/">Афиша</a>
           <a href="/?view=calendar">Календарь</a>
