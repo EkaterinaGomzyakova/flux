@@ -474,13 +474,13 @@ footer {
   left: 50%;
   border-radius: 50%;
   color: var(--color-on-accent);
-  background: var(--color-accent);
+  background: var(--color-text);
   transform: translateX(-50%);
 }
 .telegram-link:hover,
 .telegram-link:focus-visible {
-  color: var(--color-accent);
-  background: var(--color-background);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
 }
 footer span {
   margin-left: auto;
