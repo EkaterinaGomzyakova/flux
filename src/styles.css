@@ -17,6 +17,7 @@ h1,
 .detail-title,
 .event .poster-title {
   font-family: "Greenpoint Sans", Arial, sans-serif;
+  letter-spacing: 0;
 }
 .profile-button {
   display: flex;
@@ -712,3 +713,5 @@ dialog::backdrop {
     font-size: 28px;
   }
 }
+
+h1, .detail-title, .event .poster-title { letter-spacing: 0; }
