@@ -1,5 +1,6 @@
+import { Header } from "./header";
 import { useEffect, useRef, useState } from "react";
-import { ProfileButton } from "./profile";
+
 import {
   api,
   dateKey,
@@ -322,23 +323,7 @@ export function Afisha() {
       <a className="skip" href="#content">
         К событиям
       </a>
-      <header>
-        <a className="logo" href="/">
-          флюкс<span>.</span>
-        </a>
-        <nav aria-label="Основная навигация">
-          {(Object.keys(names) as View[]).map((v) => (
-            <button
-              key={v}
-              aria-current={v === view ? "page" : undefined}
-              onClick={() => setView(v)}
-            >
-              {names[v]}
-            </button>
-          ))}
-        </nav>
-        <ProfileButton />
-      </header>
+      <Header view={view} onNavigate={setView} />
       <main id="content">
         <section className="hero">
           <h1>

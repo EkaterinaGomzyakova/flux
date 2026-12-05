@@ -143,12 +143,13 @@ nav {
   margin-left: auto;
   flex-wrap: wrap;
 }
-nav button {
+nav a {
   border: 0;
   padding: 8px 0;
   font-size: 16px;
+  text-decoration: none;
 }
-nav button[aria-current="page"] {
+nav a[aria-current="page"] {
   border-bottom: 1px solid #20211e;
 }
 .admin-link {
@@ -619,7 +620,7 @@ dialog::backdrop {
     gap: 18px;
     row-gap: 6px;
   }
-  nav button {
+  nav a {
     font-size: 14px;
   }
   .logo {
