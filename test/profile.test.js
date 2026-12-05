@@ -25,14 +25,38 @@ test("user registration, profile persistence and strict admin role separation", 
     });
   try {
     assert.equal(await (await send("/api/profile")).json(), null);
+    for (const email of [undefined, "kate", "kate@@example.com"]) {
+      assert.equal(
+        (
+          await send("/api/auth/register", "POST", {
+            email,
+            name: "Катя",
+            password: "user-password-123456",
+          })
+        ).status,
+        400,
+      );
+    }
+    assert.equal(
+      (
+        await send("/api/auth/register", "POST", {
+          email: " ADMIN@FLUX.LOCAL ",
+          name: "Катя",
+          password: "user-password-123456",
+        })
+      ).status,
+      409,
+    );
     const registered = await send("/api/auth/register", "POST", {
-      login: "kate_test",
+      email: "kate@example.com",
       name: "Катя",
       password: "user-password-123456",
       role: "admin",
     });
     assert.equal(registered.status, 200);
-    assert.equal((await registered.json()).role, "user");
+    const created = await registered.json();
+    assert.equal(created.role, "user");
+    assert.equal(created.email, "kate@example.com");
     const cookie = registered.headers.get("set-cookie").split(";")[0];
     assert.equal(
       (await send("/api/admin/events", "GET", null, cookie)).status,
@@ -62,7 +86,7 @@ test("user registration, profile persistence and strict admin role separation", 
     assert.equal(
       (
         await send("/api/auth/register", "POST", {
-          login: "KATE_TEST",
+          email: " KATE@EXAMPLE.COM ",
           name: "Имя",
           password: "user-password-123456",
         })
@@ -77,22 +101,23 @@ test("user registration, profile persistence and strict admin role separation", 
     assert.equal(
       (
         await send("/api/auth/login", "POST", {
-          login: "kate_test",
+          email: "kate@example.com",
           password: "wrong",
         })
       ).status,
       401,
     );
     const login = await send("/api/auth/login", "POST", {
-      login: "KATE_TEST",
+      email: " KATE@EXAMPLE.COM ",
       password: "user-password-123456",
     });
     assert.equal(login.status, 200);
+    assert.equal((await login.json()).email, "kate@example.com");
     const userCookie = login.headers.get("set-cookie").split(";")[0];
     const admin = await send(
-      "/api/login",
+      "/api/auth/login",
       "POST",
-      { password: "administrator-password-123" },
+      { email: "admin@flux.local", password: "administrator-password-123" },
       userCookie,
     );
     const adminCookie = admin.headers.get("set-cookie").split(";")[0];

@@ -2,11 +2,11 @@ import { Header } from "./header";
 import { Admin } from "./admin";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "./shared";
-type Account = { name: string; login: string; role: "user" | "admin" };
+type Account = { name: string; email: string; role: "user" | "admin" };
 export function Profile() {
   const [account, setAccount] = useState<Account | null>(null),
     [loading, setLoading] = useState(true),
-    [mode, setMode] = useState<"login" | "register" | "admin">("login"),
+    [mode, setMode] = useState<"login" | "register">("login"),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -18,15 +18,12 @@ export function Profile() {
   }, []);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setMessage("");
     const data = Object.fromEntries(new FormData(e.currentTarget));
     try {
-      await api(
-        mode === "admin" ? "/api/login" : `/api/auth/${mode}`,
-        "POST",
-        data,
-      );
+      await api(`/api/auth/${mode}`, "POST", data);
       setAccount(await api<Account>("/api/profile"));
     } catch (e) {
       setMessage((e as Error).message);
@@ -36,6 +33,7 @@ export function Profile() {
   }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     try {
       setAccount(
@@ -56,7 +54,7 @@ export function Profile() {
         authorized
         onLogout={() => {
           setAccount(null);
-          setMode("admin");
+          setMode("login");
           setMessage("");
         }}
       />
@@ -65,7 +63,9 @@ export function Profile() {
     <>
       <Header />
       <main className="admin-main">
-        <h1 className="detail-title">Профиль</h1>
+        <h1 className="detail-title">
+          {account ? "Профиль" : mode === "register" ? "Регистрация" : "Вход"}
+        </h1>
         <p role="status" aria-live="polite">
           {message}
         </p>
@@ -74,7 +74,7 @@ export function Profile() {
         ) : account ? (
           <section className="profile-panel">
             <p className="profile-name">{account.name}</p>
-            <p className="muted">@{account.login}</p>
+            <p className="muted">{account.email}</p>
             {account.role === "user" && (
               <form className="form-stack" onSubmit={save}>
                 <label>
@@ -96,6 +96,7 @@ export function Profile() {
                 try {
                   await api("/api/logout", "POST", {});
                   setAccount(null);
+                  setMode("login");
                   setMessage("");
                 } catch (e) {
                   setMessage((e as Error).message);
@@ -112,11 +113,11 @@ export function Profile() {
                 [
                   ["login", "Вход"],
                   ["register", "Регистрация"],
-                  ["admin", "Администратор"],
                 ] as const
               ).map(([value, title]) => (
                 <button
                   key={value}
+                  disabled={busy}
                   aria-pressed={mode === value}
                   onClick={() => {
                     setMode(value);
@@ -139,20 +140,19 @@ export function Profile() {
                   />
                 </label>
               )}
-              {mode !== "admin" && (
-                <label>
-                  Логин
-                  <input
-                    name="login"
-                    required
-                    minLength={3}
-                    maxLength={32}
-                    pattern="[A-Za-z0-9_]{3,32}"
-                    autoComplete="username"
-                  />
-                  <span className="muted">Латинские буквы, цифры и _</span>
-                </label>
-              )}
+              <label>
+                Почта
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  maxLength={254}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  inputMode="email"
+                />
+              </label>
               <label>
                 Пароль
                 <input

@@ -36,23 +36,6 @@ export function Admin({
     void refresh();
     document.title = "Редакция — Флюкс";
   }, []);
-  async function login(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    setBusy(true);
-    try {
-      await api("/api/login", "POST", {
-        password: new FormData(form).get("password"),
-      });
-      form.reset();
-      await refresh();
-      notify("Вы вошли в редакцию.");
-    } catch (e) {
-      notify((e as Error).message, true);
-    } finally {
-      setBusy(false);
-    }
-  }
   function edit(event: Draft) {
     setEditing(event);
     setCover(event.coverUrl || "");
@@ -149,20 +132,9 @@ export function Admin({
           {message}
         </p>
         {!signed ? (
-          <form className="login form-stack" onSubmit={login}>
-            <label>
-              Пароль редакции
-              <input
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-              />
-            </label>
-            <button className="primary" disabled={busy}>
-              Войти
-            </button>
-          </form>
+          <a className="primary" href="/profile">
+            Войти
+          </a>
         ) : (
           <>
             <div className="admin-tools">

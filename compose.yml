@@ -6,6 +6,7 @@ x-app: &app
   environment: &environment
     DATABASE_URL: postgresql://flux:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/flux
     ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set ADMIN_PASSWORD_HASH}
+    ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@flux.local}
     PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
     NODE_ENV: ${NODE_ENV:-development}
     HOST: 0.0.0.0

@@ -11,11 +11,13 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 export function createApp({
   pool,
   passwordHash = process.env.ADMIN_PASSWORD_HASH,
+  adminEmail = process.env.ADMIN_EMAIL || "admin@flux.local",
   production = process.env.NODE_ENV === "production",
   uploads = process.env.UPLOAD_DIR || join(root, "uploads"),
 } = {}) {
   if (!/^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/.test(passwordHash || ""))
     throw new Error("Set ADMIN_PASSWORD_HASH (npm run password)");
+  adminEmail = adminEmail.trim().toLowerCase();
   const store = createStore(pool);
   return http.createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -97,9 +99,14 @@ export function createApp({
           )
         ).rows[0];
       const profile = adminSession
-        ? { role: "admin", name: "Администратор", login: "admin" }
+        ? { role: "admin", name: "Администратор", email: adminEmail }
         : member
-          ? { ...member, role: "user" }
+          ? {
+              id: member.id,
+              name: member.name,
+              email: member.login,
+              role: "user",
+            }
           : null;
       const setCookie = (id) =>
         res.setHeader(
@@ -142,9 +149,7 @@ export function createApp({
         return json(200, { ...profile, name: value.name.trim() });
       }
       if (
-        ["/api/login", "/api/auth/login", "/api/auth/register"].includes(
-          path,
-        ) &&
+        ["/api/auth/login", "/api/auth/register"].includes(path) &&
         req.method === "POST"
       ) {
         const ip = req.socket.remoteAddress;
@@ -165,14 +170,36 @@ export function createApp({
         if (counted.rows[0].failures > 10)
           throw fail(429, "Слишком много попыток. Повторите через 15 минут");
         const value = await body();
-        if (path !== "/api/login") {
+        {
           const login =
-            typeof value.login === "string"
-              ? value.login.trim().toLowerCase()
+            typeof value.email === "string"
+              ? value.email.trim().toLowerCase()
               : "";
-          if (!/^[a-z0-9_]{3,32}$/.test(login))
-            throw fail(400, "Логин: 3–32 латинские буквы, цифры или знак _");
-          if (login === "admin") throw fail(400, "Этот логин зарезервирован");
+          if (login.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login))
+            throw fail(400, "Укажите корректную почту");
+          if (login === adminEmail) {
+            if (path === "/api/auth/register")
+              throw fail(409, "Эта почта уже используется. Войдите в аккаунт.");
+            if (!(await verifyPassword(value.password, passwordHash)))
+              throw fail(401, "Неверная почта или пароль");
+            await revoke();
+            await pool.query(
+              "DELETE FROM admin_sessions WHERE expires_at < $1",
+              [new Date()],
+            );
+            const id = randomBytes(32).toString("hex");
+            await pool.query(
+              "INSERT INTO admin_sessions(token_hash,expires_at) VALUES($1,$2)",
+              [tokenHash(id), new Date(Date.now() + 8 * 3600000)],
+            );
+            await pool.query("DELETE FROM login_attempts WHERE ip=$1", [ip]);
+            setCookie(id);
+            return json(200, {
+              role: "admin",
+              name: "Администратор",
+              email: adminEmail,
+            });
+          }
           let account;
           if (path === "/api/auth/register") {
             if (
@@ -202,7 +229,10 @@ export function createApp({
               ).rows[0];
             } catch (error) {
               if (error.code === "23505")
-                throw fail(409, "Этот логин уже занят");
+                throw fail(
+                  409,
+                  "Эта почта уже используется. Войдите в аккаунт.",
+                );
               throw error;
             }
           } else {
@@ -217,7 +247,7 @@ export function createApp({
               account?.password_hash || passwordHash,
             );
             if (!account || !valid)
-              throw fail(401, "Неверный логин или пароль");
+              throw fail(401, "Неверная почта или пароль");
           }
           await revoke();
           await pool.query("DELETE FROM user_sessions WHERE expires_at<$1", [
@@ -232,28 +262,11 @@ export function createApp({
           setCookie(id);
           return json(200, {
             id: account.id,
-            login: account.login,
+            email: account.login,
             name: account.name,
             role: "user",
           });
         }
-        if (!(await verifyPassword(value.password, passwordHash)))
-          throw fail(401, "Неверный пароль");
-        await pool.query("DELETE FROM login_attempts WHERE ip=$1", [ip]);
-        await pool.query("DELETE FROM admin_sessions WHERE expires_at < $1", [
-          new Date(),
-        ]);
-        await revoke();
-        const id = randomBytes(32).toString("hex");
-        await pool.query(
-          "INSERT INTO admin_sessions(token_hash,expires_at) VALUES($1,$2)",
-          [tokenHash(id), new Date(Date.now() + 8 * 3600000)],
-        );
-        res.setHeader(
-          "Set-Cookie",
-          `flux_session=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${production ? "; Secure" : ""}`,
-        );
-        return json(200, { ok: true });
       }
       if (path.startsWith("/api/admin")) {
         const session =

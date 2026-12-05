@@ -140,11 +140,11 @@ test("HTTP admin lifecycle, draft isolation, CSRF, durable data and logout", asy
       });
     assert.equal((await send("/api/admin/events")).status, 401);
     assert.equal(
-      (await send("/api/login", "POST", { password: "bad" })).status,
+      (await send("/api/auth/login", "POST", { email: "admin@flux.local", password: "bad" })).status,
       401,
     );
-    const login = await send("/api/login", "POST", {
-      password: "test-password-long-enough",
+    const login = await send("/api/auth/login", "POST", {
+      email: "admin@flux.local", password: "test-password-long-enough",
     });
     const cookie = login.headers.get("set-cookie").split(";")[0];
     assert.match(login.headers.get("set-cookie"), /HttpOnly; SameSite=Strict/);
@@ -211,8 +211,8 @@ test("HTTP admin lifecycle, draft isolation, CSRF, durable data and logout", asy
       (await send("/api/admin/events", "GET", null, cookie)).status,
       200,
     );
-    const nextLogin = await send("/api/login", "POST", {
-      password: "test-password-long-enough",
+    const nextLogin = await send("/api/auth/login", "POST", {
+      email: "admin@flux.local", password: "test-password-long-enough",
     });
     const nextCookie = nextLogin.headers.get("set-cookie").split(";")[0];
     assert.equal(
