@@ -475,6 +475,11 @@ footer {
   background: var(--color-accent);
   transform: translateX(-50%);
 }
+.telegram-link:hover,
+.telegram-link:focus-visible {
+  color: var(--color-accent);
+  background: var(--color-background);
+}
 footer span {
   margin-left: auto;
   font-size: var(--text-small);
