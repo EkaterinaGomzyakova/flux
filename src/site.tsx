@@ -504,7 +504,7 @@ export function Afisha() {
         </nav>
         <a
           className="telegram-link"
-          href="https://t.me/flux_events"
+          href="https://t.me/flux_meetups"
           aria-label="Флюкс в Telegram"
         >
           <Icon name="telegram" size={22} />
