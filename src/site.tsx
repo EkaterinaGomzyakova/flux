@@ -7,6 +7,7 @@ import {
   dateText,
   EventRecord,
   priceText,
+  organizerHref,
   topics,
   types,
 } from "./shared";
@@ -41,7 +42,7 @@ if (
     !Number.isFinite(Date.parse(requestedDate + "T12:00:00Z")))
 )
   params.delete("date");
-const readHash = () => {
+export const readHash = () => {
   try {
     return location.hash.startsWith("#event=")
       ? decodeURIComponent(location.hash.slice(7))
@@ -50,7 +51,7 @@ const readHash = () => {
     return "";
   }
 };
-function EventCard({
+export function EventCard({
   event: e,
   open,
 }: {
@@ -103,7 +104,7 @@ function EventCard({
     </article>
   );
 }
-function Detail({
+export function Detail({
   id,
   close,
   bot,
@@ -155,7 +156,11 @@ function Detail({
               <br />
               {event.address}
             </div>
-            <div>{event.organizer}</div>
+            <div>
+              {event.organizer && (
+                <a href={organizerHref(event.organizer)}>{event.organizer}</a>
+              )}
+            </div>
             <div>{priceText(event)}</div>
           </div>
           <p className="detail-copy">{event.description}</p>

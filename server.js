@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { database, createStore } from "./lib/store.js";
 import { verifyPassword, hashPassword, tokenHash } from "./lib/auth.js";
 import { validateEvent, selectEvents, calendarFile } from "./lib/events.js";
+import { listOrganizers, organizerEvents } from "./lib/organizers.js";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const fail = (status, message) => Object.assign(new Error(message), { status });
 export function createApp({
@@ -340,6 +341,19 @@ export function createApp({
           return json(200, { ok: true });
         }
       }
+      if (req.method === "GET" && path === "/api/organizers")
+        return json(200, listOrganizers(await store.all()));
+      if (req.method === "GET" && path === "/api/organizers/events") {
+        const events = organizerEvents(
+          await store.all(),
+          url.searchParams.get("name"),
+        );
+        if (!events.length) throw fail(404, "Организатор не найден");
+        return json(200, {
+          name: events[0].organizer.trim().replace(/\s+/g, " "),
+          events,
+        });
+      }
       if (req.method === "GET" && path === "/api/events")
         return json(
           200,
@@ -372,6 +386,7 @@ export function createApp({
         (path === "/" ||
           path === "/admin" ||
           path === "/profile" ||
+          path === "/organizers" ||
           /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path))
       ) {
         const file = path.startsWith("/assets/") ? path.slice(1) : "index.html";

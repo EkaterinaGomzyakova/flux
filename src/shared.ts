@@ -17,6 +17,8 @@ export interface EventRecord {
   cost: "free" | "paid" | "unknown";
   price: number;
 }
+export const organizerHref = (name: string) =>
+  `/organizers?name=${encodeURIComponent(name)}`;
 export const topics = [
   "Графический дизайн",
   "Продуктовый дизайн",

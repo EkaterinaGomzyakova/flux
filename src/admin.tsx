@@ -100,6 +100,7 @@ export function Admin({
       <input
         name={key}
         type={type}
+        list={key === "organizer" ? "organizer-names" : undefined}
         required={required}
         defaultValue={String(editing?.[key] || "")}
         maxLength={key === "title" ? 160 : 300}
@@ -167,6 +168,13 @@ export function Admin({
                 </h2>
                 {field("title", "Название", true)}
                 {field("organizer", "Организатор")}
+                <datalist id="organizer-names">
+                  {[...new Set(events.map((e) => e.organizer).filter(Boolean))]
+                    .sort((a, b) => a.localeCompare(b, "ru"))
+                    .map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                </datalist>
                 <label>
                   Начало (МСК)
                   <input

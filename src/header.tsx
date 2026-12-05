@@ -42,6 +42,14 @@ export function Header({
             {label}
           </a>
         ))}
+        <a
+          href="/organizers"
+          aria-current={
+            location.pathname === "/organizers" ? "page" : undefined
+          }
+        >
+          Организаторы
+        </a>
       </nav>
       <a
         className="profile-button"
