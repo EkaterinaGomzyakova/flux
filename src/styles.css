@@ -1,5 +1,8 @@
 :root {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Allo", Arial, sans-serif;
+  font-weight: 400;
+  font-optical-sizing: auto;
+  font-variation-settings: "ROND" 20;
   color: #20211e;
   background: #fafaf8;
   font-synthesis: none;
@@ -7,16 +10,17 @@
   --accent: #596c35;
 }
 @font-face {
-  /* Greenpoint Sans by Sasha Denisova — https://www.sashadenisova.xyz/greenpointsans */
-  font-family: "Greenpoint Sans";
-  src: url("./assets/GreenpointSans-Regular.woff2") format("woff2");
-  font-weight: 400;
+  /* Allo by Josh Puckett — SIL Open Font License 1.1 (assets/Allo-OFL.txt). */
+  font-family: "Allo";
+  src: url("./assets/AlloVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
   font-display: swap;
 }
 h1,
 .detail-title,
 .event .poster-title {
-  font-family: "Greenpoint Sans", Arial, sans-serif;
+  font-family: "Allo", Arial, sans-serif;
   letter-spacing: 0;
 }
 .profile-button {
@@ -714,4 +718,12 @@ dialog::backdrop {
   }
 }
 
-h1, .detail-title, .event .poster-title { letter-spacing: 0; }
+h1,
+.detail-title,
+.event .poster-title {
+  font-weight: 760;
+  font-variation-settings:
+    "ROND" 75,
+    "opsz" 32;
+  letter-spacing: -0.025em;
+}
