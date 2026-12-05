@@ -180,7 +180,8 @@ header {
 .logo {
   display: inline-flex;
   align-items: center;
-  width: clamp(9rem, 12vw, 11rem);
+  width: 8rem;
+  height: 32px;
   line-height: 0;
   text-decoration: none;
 }
@@ -427,33 +428,51 @@ select {
 }
 footer {
   position: relative;
-  min-height: 14rem;
+  width: 100%;
+  max-width: none;
+  min-height: 26rem;
   overflow: hidden;
+  background: linear-gradient(to top, #c9e1ea 0%, transparent 72%);
   display: flex;
   align-items: center;
   gap: var(--space-7);
   padding: var(--space-8) var(--page-gutter);
-  border-top: var(--border);
 }
 .footer-logo-art {
   position: absolute;
   z-index: 0;
-  right: -3%;
-  bottom: -2.5rem;
-  left: -3%;
-  color: #c9e5ee;
+  right: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none;
 }
 .footer-logo-art .flux-logo {
   width: 100%;
   height: auto;
+  color: #c9e1ea;
 }
 .footer-nav {
   position: absolute;
   z-index: 1;
+  top: 68%;
   left: 50%;
   display: flex;
   gap: var(--space-7);
+  transform: translateX(-50%);
+}
+.telegram-link {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  bottom: var(--space-7);
+  left: 50%;
+  border-radius: 50%;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
   transform: translateX(-50%);
 }
 footer span {
@@ -785,17 +804,13 @@ dialog::backdrop {
     padding: var(--space-6);
   }
   footer {
-    min-height: 12rem;
+    min-height: 20rem;
     padding: var(--space-7) var(--page-gutter);
     flex-wrap: wrap;
     gap: var(--space-4);
   }
   .footer-nav {
-    position: static;
-    width: 100%;
-    justify-content: center;
-    transform: none;
-    order: 3;
+    top: 62%;
   }
   footer span {
     width: 100%;

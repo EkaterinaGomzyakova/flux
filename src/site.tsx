@@ -502,6 +502,13 @@ export function Afisha() {
           <a href="/?view=calendar">Календарь</a>
           <a href="/organizers">Организаторы</a>
         </nav>
+        <a
+          className="telegram-link"
+          href="https://t.me/flux_events"
+          aria-label="Флюкс в Telegram"
+        >
+          <Icon name="telegram" size={22} />
+        </a>
       </footer>
       {detail && (
         <Detail
