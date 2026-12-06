@@ -117,7 +117,8 @@ export function Admin({
     [error, setError] = useState(false),
     [editing, setEditing] = useState<Draft | null>(null),
     [busy, setBusy] = useState(false),
-    [cover, setCover] = useState("");
+    [cover, setCover] = useState(""),
+    [cost, setCost] = useState<"free" | "paid">("free");
   const notify = (text: string, bad = false) => {
     setMessage(text);
     setError(bad);
@@ -145,6 +146,7 @@ export function Admin({
   function edit(event: Draft) {
     setEditing(event);
     setCover(event.coverUrl || "");
+    setCost(event.cost || "free");
     notify("");
   }
   async function save(e: FormEvent<HTMLFormElement>) {
@@ -354,23 +356,31 @@ export function Admin({
                     defaultValue={editing.description}
                   />
                 </label>
-                {select(
-                  "cost",
-                  "Стоимость",
-                  ["free", "paid"],
-                  ["Бесплатно", "Платно"],
-                )}
                 <label>
-                  Цена, ₽
-                  <input
-                    name="price"
-                    type="number"
-                    min="0"
-                    step="1"
-                    inputMode="numeric"
-                    defaultValue={editing.price || 0}
-                  />
+                  Стоимость
+                  <select
+                    name="cost"
+                    value={cost}
+                    onChange={(e) => setCost(e.target.value as "free" | "paid")}
+                  >
+                    <option value="free">Бесплатно</option>
+                    <option value="paid">Платно</option>
+                  </select>
                 </label>
+                {cost === "paid" && (
+                  <label>
+                    Цена, ₽
+                    <input
+                      name="price"
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputMode="numeric"
+                      required
+                      defaultValue={editing.price || ""}
+                    />
+                  </label>
+                )}
                 <label className="full">
                   Ссылка организатора (https://)
                   <input
