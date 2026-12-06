@@ -677,39 +677,43 @@ dialog::backdrop {
   inset: 0;
   transform-style: preserve-3d;
   transform-origin: center center;
-  animation: auth-orbit-spin 24s linear infinite;
+  transform: rotateX(12deg);
+  animation: auth-ring-spin 24s linear infinite;
 }
 .auth-orbit-card {
   position: absolute;
   top: 50%;
   left: 50%;
   display: block;
-  width: 148px;
-  height: 92px;
+  width: 126px;
+  height: 82px;
   object-fit: cover;
   border: 1px solid rgb(41 75 86 / 18%);
   box-shadow: 0 8px 16px rgb(41 75 86 / 16%);
   transform-origin: center;
   filter: saturate(.84) contrast(.94) blur(.25px);
 }
-.orbit-card-1 { transform: translate(-50%, -50%) rotate(0deg) translateY(-108px) rotate(0deg); }
-.orbit-card-2 { transform: translate(-50%, -50%) rotate(45deg) translateY(-108px) rotate(-45deg); }
-.orbit-card-3 { transform: translate(-50%, -50%) rotate(90deg) translateY(-108px) rotate(-90deg); }
-.orbit-card-4 { transform: translate(-50%, -50%) rotate(135deg) translateY(-108px) rotate(-135deg); }
-.orbit-card-5 { transform: translate(-50%, -50%) rotate(180deg) translateY(-108px) rotate(-180deg); }
-.orbit-card-6 { transform: translate(-50%, -50%) rotate(225deg) translateY(-108px) rotate(-225deg); }
-.orbit-card-7 { transform: translate(-50%, -50%) rotate(270deg) translateY(-108px) rotate(-270deg); }
-.orbit-card-8 { transform: translate(-50%, -50%) rotate(315deg) translateY(-108px) rotate(-315deg); }
+.orbit-card-1 { --angle: 0deg; }
+.orbit-card-2 { --angle: 45deg; }
+.orbit-card-3 { --angle: 90deg; }
+.orbit-card-4 { --angle: 135deg; }
+.orbit-card-5 { --angle: 180deg; }
+.orbit-card-6 { --angle: 225deg; }
+.orbit-card-7 { --angle: 270deg; }
+.orbit-card-8 { --angle: 315deg; }
 .auth-orbit-card {
-  transform-origin: center;
+  transform: translate(-50%, -50%) rotateY(var(--angle)) translateZ(220px);
 }
-@keyframes auth-orbit-spin { to { transform: rotate(360deg); } }
+@keyframes auth-ring-spin {
+  from { transform: rotateX(12deg) rotateY(0deg); }
+  to { transform: rotateX(12deg) rotateY(360deg); }
+}
 .auth-orbit-card:hover { filter: saturate(1) contrast(1); }
 .auth-visual-fade {
   pointer-events: none;
   display: none;
 }
-@media (prefers-reduced-motion: reduce) { .auth-orbit { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .auth-orbit { animation: none; transform: rotateX(12deg); } }
 .auth-dialog .close { z-index: 2; }
 .auth-dialog .close {
   top: var(--space-4);
