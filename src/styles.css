@@ -236,7 +236,6 @@ nav a[aria-current="page"] {
 }
 .hero {
   padding: var(--space-14) var(--page-gutter) var(--space-9);
-  border-bottom: var(--border);
 }
 .eyebrow {
   text-transform: uppercase;
