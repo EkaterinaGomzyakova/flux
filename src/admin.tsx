@@ -4,6 +4,104 @@ import { api, dateText, EventRecord, topics, types } from "./shared";
 import { Icon } from "./icons";
 
 type Draft = Partial<EventRecord>;
+type AddressSuggestion = { label: string; value: string };
+
+function AddressAutocomplete({ value = "" }: { value?: string }) {
+  const [query, setQuery] = useState(value);
+  const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
+  const [active, setActive] = useState(-1);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => setQuery(value), [value]);
+  useEffect(() => {
+    const text = query.trim();
+    if (text.length < 2) {
+      setSuggestions([]);
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        const response = await fetch(`/api/address-search?q=${encodeURIComponent(text)}`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Не удалось загрузить подсказки");
+        setSuggestions(await response.json());
+        setActive(-1);
+        setOpen(true);
+      } catch (error) {
+        if ((error as Error).name !== "AbortError") setSuggestions([]);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+  function choose(item: AddressSuggestion) {
+    setQuery(item.value);
+    setOpen(false);
+    setActive(-1);
+  }
+  return (
+    <div className="address-autocomplete">
+      <input
+        name="address"
+        value={query}
+        maxLength={300}
+        autoComplete="off"
+        placeholder="Начните вводить улицу, дом или место"
+        aria-autocomplete="list"
+        aria-expanded={open && suggestions.length > 0}
+        aria-controls="address-suggestions"
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => suggestions.length && setOpen(true)}
+        onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+        onKeyDown={(e) => {
+          if (!open || !suggestions.length) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((i) => (i + 1) % suggestions.length);
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+          } else if (e.key === "Enter" && active >= 0) {
+            e.preventDefault();
+            choose(suggestions[active]);
+          } else if (e.key === "Escape") {
+            setOpen(false);
+          }
+        }}
+      />
+      {loading && <span className="address-autocomplete-status">Ищем…</span>}
+      {open && suggestions.length > 0 && (
+        <ul id="address-suggestions" className="address-suggestions" role="listbox">
+          {suggestions.map((item, index) => (
+            <li
+              key={`${item.value}-${index}`}
+              role="option"
+              aria-selected={index === active}
+              className={index === active ? "is-active" : undefined}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(item)}
+            >
+              {item.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 const dateInput = (v?: string) =>
   v
     ? new Date(new Date(v).getTime() + 3 * 3600000).toISOString().slice(0, 16)
@@ -243,10 +341,8 @@ export function Admin({
                 {select("type", "Тип", types)}
                 <label className="full">
                   Адрес
-                  <input
-                    name="address"
-                    maxLength={300}
-                    defaultValue={editing.address}
+                  <AddressAutocomplete
+                    value={editing.address || ""}
                   />
                 </label>
                 <label className="full">

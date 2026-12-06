@@ -78,6 +78,39 @@ export function createApp({
         return json(200, {
           botUsername: process.env.TELEGRAM_BOT_USERNAME || "",
         });
+      if (path === "/api/address-search" && req.method === "GET") {
+        const query = url.searchParams.get("q")?.trim() || "";
+        if (query.length < 2) return json(200, []);
+        try {
+          const response = await fetch(
+            `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=8&lang=ru`,
+            { signal: AbortSignal.timeout(5000) },
+          );
+          if (!response.ok) return json(200, []);
+          const data = await response.json();
+          const seen = new Set();
+          const suggestions = (data.features || [])
+            .map((feature) => {
+              const properties = feature.properties || {};
+              const parts = [
+                properties.name,
+                properties.street && properties.housenumber
+                  ? `${properties.street}, ${properties.housenumber}`
+                  : properties.street,
+                properties.city || properties.town || properties.village,
+                properties.state,
+                properties.country,
+              ].filter(Boolean);
+              const value = [...new Set(parts)].join(", ");
+              return { label: value, value };
+            })
+            .filter((item) => item.value && !seen.has(item.value) && seen.add(item.value))
+            .slice(0, 8);
+          return json(200, suggestions);
+        } catch {
+          return json(200, []);
+        }
+      }
       const token = (req.headers.cookie || "")
         .split(";")
         .map((s) => s.trim())
