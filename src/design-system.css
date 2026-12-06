@@ -4,8 +4,8 @@
  *
  * 1. Нейтральный фон, тёмный текст, один акцент #294B56 для взаимодействий.
  *    Цветные изображения принадлежат мероприятиям. Тени не используются.
- * 2. Raleway для интерфейса и Unbounded для крупных заголовков:
- *    спокойный текстовый ритм и более выразительная редакционная иерархия.
+ * 2. Raleway используется и для интерфейса, и для заголовков:
+ *    единая типографическая система с выразительной и спокойной иерархией.
  * 3. Один h1 на страницу. Уровень HTML отражает вложенность, класс — роль:
  *    title-display — редакционный заголовок афиши и каталога;
  *    title-page — профиль, админка и название события в диалоге;
@@ -35,20 +35,6 @@
   font-weight: 600;
   font-display: swap;
 }
-@font-face {
-  font-family: "Unbounded";
-  src: url("./assets/Unbounded-Regular.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Unbounded";
-  src: url("./assets/Unbounded-SemiBold.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-}
 
 :root {
   --color-background: #fafaf8;
@@ -65,7 +51,7 @@
   --accent: var(--color-accent);
 
   --font-family: "Raleway", Arial, sans-serif;
-  --font-family-display: "Unbounded", "Raleway", Arial, sans-serif;
+  --font-family-display: var(--font-family);
   --font-weight-body: 400;
   --font-weight-heading: 600;
   --font-weight-display: 600;
