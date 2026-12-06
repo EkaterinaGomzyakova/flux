@@ -147,7 +147,7 @@ export function Admin({
           <h1 className="title-page">
             {proposal ? "Предложить событие" : "События"}
           </h1>
-          {signed && (
+          {signed && !proposal && (
             <button
               className="logout-button"
               onClick={async () => {
