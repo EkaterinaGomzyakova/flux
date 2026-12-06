@@ -705,7 +705,7 @@ dialog::backdrop {
   height: 2.5rem;
   border-radius: 50%;
   color: var(--color-text);
-  background: rgb(255 255 255 / 88%);
+  background: transparent;
 }
 .auth-dialog h2 {
   position: relative;

@@ -182,6 +182,26 @@ export function createApp({
         ]);
         return json(200, { ...profile, name: value.name.trim() });
       }
+      if (path === "/api/auth/local" && req.method === "POST") {
+        if (production) throw fail(404, "Страница не найдена");
+        const value = await body();
+        const login = typeof value.email === "string" ? value.email.trim().toLowerCase() : "";
+        if (login.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login))
+          throw fail(400, "Укажите корректную почту");
+        if (login === adminEmail) throw fail(409, "Для администратора используйте вход в админку");
+        let account = (await pool.query("SELECT id,login,name FROM users WHERE login=$1", [login])).rows[0];
+        if (!account) {
+          account = (await pool.query(
+            "INSERT INTO users(id,login,name,password_hash) VALUES($1,$2,$3,$4) RETURNING id,login,name",
+            [randomBytes(16).toString("hex"), login, login.split("@")[0].slice(0, 80), await hashPassword(randomBytes(24).toString("hex"))],
+          )).rows[0];
+        }
+        await revoke();
+        const id = randomBytes(32).toString("hex");
+        await pool.query("INSERT INTO user_sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)", [tokenHash(id), account.id, new Date(Date.now() + 8 * 3600000)]);
+        setCookie(id);
+        return json(200, { id: account.id, email: account.login, name: account.name, role: "user" });
+      }
       if (
         ["/api/auth/login", "/api/auth/register"].includes(path) &&
         req.method === "POST"

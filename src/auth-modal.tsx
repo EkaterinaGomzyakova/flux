@@ -29,6 +29,20 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
     setBusy(true);
     setMessage("");
     try {
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      if (window.location.hostname === "localhost") {
+        const response = await fetch("/api/auth/local", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: data.email }),
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(error.error || "Не удалось войти");
+        }
+        window.location.href = "/profile";
+        return;
+      }
       // The mail provider can be connected to this single email-only action.
       await new Promise((resolve) => window.setTimeout(resolve, 250));
       setMessage("Ссылка для входа отправлена на вашу почту.");
