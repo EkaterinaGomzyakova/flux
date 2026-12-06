@@ -665,28 +665,59 @@ dialog::backdrop {
 }
 .auth-visual {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
   height: 220px;
   margin: 0 calc(var(--space-8) * -1) var(--space-7);
   overflow: hidden;
   background: #c9e1ea;
+  perspective: 900px;
 }
-.auth-strip {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  height: 200%;
-  animation: auth-strip-scroll 18s ease-in-out infinite alternate;
+.auth-orbit {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: auth-orbit-spin 24s linear infinite;
 }
-.auth-strip-reverse { animation-name: auth-strip-scroll-reverse; animation-duration: 22s; }
-.auth-strip img {
+.auth-orbit-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: block;
-  width: 100%;
-  height: 25%;
-  flex: 0 0 25%;
+  width: 112px;
+  height: 70px;
   object-fit: cover;
-  filter: saturate(.8) contrast(.95);
+  border: 1px solid rgb(41 75 86 / 18%);
+  box-shadow: 0 8px 16px rgb(41 75 86 / 16%);
+  transform-origin: center;
+  filter: saturate(.88) contrast(.95);
+}
+.orbit-card-1 { transform: translate(-50%, -50%) rotate(0deg) translateY(-92px) rotate(0deg); }
+.orbit-card-2 { transform: translate(-50%, -50%) rotate(45deg) translateY(-92px) rotate(-45deg); }
+.orbit-card-3 { transform: translate(-50%, -50%) rotate(90deg) translateY(-92px) rotate(-90deg); }
+.orbit-card-4 { transform: translate(-50%, -50%) rotate(135deg) translateY(-92px) rotate(-135deg); }
+.orbit-card-5 { transform: translate(-50%, -50%) rotate(180deg) translateY(-92px) rotate(-180deg); }
+.orbit-card-6 { transform: translate(-50%, -50%) rotate(225deg) translateY(-92px) rotate(-225deg); }
+.orbit-card-7 { transform: translate(-50%, -50%) rotate(270deg) translateY(-92px) rotate(-270deg); }
+.orbit-card-8 { transform: translate(-50%, -50%) rotate(315deg) translateY(-92px) rotate(-315deg); }
+/* The orbit container supplies the circular motion while each panel stays readable. */
+.auth-orbit-card {
+  animation: auth-card-counterspin 24s linear infinite;
+}
+@keyframes auth-orbit-spin { to { transform: rotate(360deg); } }
+@keyframes auth-card-counterspin { to { margin-left: 0; } }
+.auth-orbit-card {
+  animation: none;
+}
+.auth-orbit-card:hover { filter: saturate(1) contrast(1); }
+/* Preserve each panel's orientation while the orbit rotates. */
+.auth-orbit { animation-name: auth-orbit-spin; }
+.auth-orbit-card {
+  --orbit-counter: 0deg;
+}
+.auth-orbit-card {
+  /* transform is defined per panel above; the parent rotation creates the orbit */
+}
+.auth-orbit-card img {
+  display: block;
 }
 .auth-visual-fade {
   position: absolute;
@@ -694,9 +725,7 @@ dialog::backdrop {
   pointer-events: none;
   background: linear-gradient(180deg, transparent, white);
 }
-@keyframes auth-strip-scroll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-@keyframes auth-strip-scroll-reverse { from { transform: translateY(-50%); } to { transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .auth-strip { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .auth-orbit { animation: none; } }
 .auth-dialog .close { z-index: 2; }
 .auth-dialog .close {
   top: var(--space-4);

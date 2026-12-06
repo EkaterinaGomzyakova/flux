@@ -67,13 +67,16 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
         <Icon name="x" />
       </button>
       <div className="auth-visual" aria-hidden="true">
-        {[0, 1, 2, 1].map((offset, column) => (
-          <div className={`auth-strip auth-strip-${column % 2 ? "reverse" : "forward"}`} key={column}>
-            {[0, 1, 2, 0].map((step) => (
-              <img key={`${column}-${step}`} src={authCovers[(offset + step) % authCovers.length]} alt="" />
-            ))}
-          </div>
-        ))}
+        <div className="auth-orbit">
+          {Array.from({ length: 8 }, (_, index) => (
+            <img
+              key={index}
+              className={`auth-orbit-card orbit-card-${index + 1}`}
+              src={authCovers[index % authCovers.length]}
+              alt=""
+            />
+          ))}
+        </div>
         <div className="auth-visual-fade" />
       </div>
       {message ? (
