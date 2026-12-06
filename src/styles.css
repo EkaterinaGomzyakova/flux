@@ -183,7 +183,6 @@ header {
   align-items: center;
   gap: var(--space-8);
   padding: var(--space-7) var(--page-gutter);
-  border-bottom: var(--border);
 }
 .logo {
   display: inline-flex;
