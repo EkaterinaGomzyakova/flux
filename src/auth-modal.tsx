@@ -71,7 +71,7 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
       </button>
       <div className="auth-visual" aria-hidden="true">
         <div className="auth-orbit">
-          {Array.from({ length: 12 }, (_, index) => (
+          {Array.from({ length: 8 }, (_, index) => (
             <img
               key={index}
               className={`auth-orbit-card orbit-card-${index + 1}`}
