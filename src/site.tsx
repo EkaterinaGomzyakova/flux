@@ -18,6 +18,26 @@ const names: Record<View, string> = {
   list: "Афиша",
   calendar: "Календарь",
 };
+const placeholderCovers = [
+  "/event-placeholders/motion-gallery.png",
+  "/event-placeholders/soft-exhibition.png",
+  "/event-placeholders/studio-talk.png",
+];
+
+function MotionPoster({ event }: { event: EventRecord }) {
+  const seed = [...event.id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const offset = seed % placeholderCovers.length;
+  const covers = [0, 1, 2].map((step) => placeholderCovers[(offset + step) % placeholderCovers.length]);
+  return (
+    <div className={`poster motion-poster motion-delay-${seed % 3}`} aria-hidden="true">
+      <div className="motion-poster-track">
+        {covers.map((cover, index) => <img key={`${cover}-${index}`} src={cover} alt="" />)}
+      </div>
+      <div className="motion-poster-fade" />
+      <small>{event.topic || "Дизайн-событие"}</small>
+    </div>
+  );
+}
 type Filters = {
   q: string;
   city: string;
@@ -83,13 +103,7 @@ export function EventCard({
           <div className="poster image">
             <img src={e.coverUrl} alt="" loading="lazy" />
           </div>
-        ) : (
-          <div className="poster">
-            <small>{e.organizer || "Флюкс"}</small>
-            <h2 className="title-poster">{e.title}</h2>
-            <small>{e.topic}</small>
-          </div>
-        )}
+        ) : <MotionPoster event={e} />}
         {e.coverUrl && <h2 className="title-card">{e.title}</h2>}
       </button>
       <div className="event-bottom">
