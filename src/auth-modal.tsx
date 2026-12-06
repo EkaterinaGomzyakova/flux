@@ -3,6 +3,11 @@ import { Icon } from "./icons";
 import { api } from "./shared";
 
 type Mode = "login" | "register";
+const authCovers = [
+  "/event-placeholders/motion-gallery.png",
+  "/event-placeholders/soft-exhibition.png",
+  "/event-placeholders/studio-talk.png",
+];
 
 export function AuthModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -50,6 +55,16 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
       <button type="button" className="close" aria-label="Закрыть" onClick={close}>
         <Icon name="x" />
       </button>
+      <div className="auth-visual" aria-hidden="true">
+        {[0, 1, 2, 1].map((offset, column) => (
+          <div className={`auth-strip auth-strip-${column % 2 ? "reverse" : "forward"}`} key={column}>
+            {[0, 1, 2, 0].map((step) => (
+              <img key={`${column}-${step}`} src={authCovers[(offset + step) % authCovers.length]} alt="" />
+            ))}
+          </div>
+        ))}
+        <div className="auth-visual-fade" />
+      </div>
       <h2 id="auth-title">{mode === "login" ? "Войти или зарегистрироваться" : "Создать профиль"}</h2>
       <p className="auth-intro">Сохраняйте события и управляйте своими предложениями в одном месте.</p>
       <div className="profile-tabs" aria-label="Способ входа">
