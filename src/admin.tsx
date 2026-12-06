@@ -489,6 +489,7 @@ export function Admin({
                         </>
                       )}
                       <button
+                        type="button"
                         className="icon-button"
                         onClick={() => edit(e)}
                         aria-label={`Изменить: ${e.title}`}
@@ -497,6 +498,7 @@ export function Admin({
                         <Icon name="edit" size={18} />
                       </button>
                       <button
+                        type="button"
                         className="icon-button danger-button"
                         onClick={() => setConfirmAction({ kind: "delete", event: e })}
                         aria-label={`Удалить: ${e.title}`}
@@ -528,12 +530,13 @@ export function Admin({
           </p>
           <div className="actions confirm-actions">
             <button
+              type="button"
               className={confirmAction.kind === "delete" ? "danger-action" : "primary"}
               onClick={() => void confirmActionRequest()}
             >
               {confirmAction.kind === "delete" ? "Удалить" : "Отклонить"}
             </button>
-            <button onClick={() => setConfirmAction(null)}>Отмена</button>
+            <button type="button" onClick={() => setConfirmAction(null)}>Отмена</button>
           </div>
         </dialog>
       )}
