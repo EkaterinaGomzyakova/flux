@@ -18,6 +18,24 @@ const parseLocalDate = (value: string) => {
 };
 const localDateValue = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+const displayDate = (date: Date) =>
+  `${new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date)}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+const parseDisplayDate = (text: string) => {
+  const match = text.trim().match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})\s*,?\s*(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const date = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]), Number(match[4]), Number(match[5]));
+  return date.getFullYear() === Number(match[3]) &&
+    date.getMonth() === Number(match[2]) - 1 &&
+    date.getDate() === Number(match[1]) &&
+    date.getHours() === Number(match[4]) &&
+    date.getMinutes() === Number(match[5])
+    ? date
+    : null;
+};
 
 function DateTimePicker({
   name,
@@ -28,6 +46,7 @@ function DateTimePicker({
 }) {
   const selected = parseLocalDate(defaultValue);
   const [value, setValue] = useState(defaultValue);
+  const [draft, setDraft] = useState(selected ? displayDate(selected) : "");
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(
     selected || new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -42,13 +61,21 @@ function DateTimePicker({
     month: "long",
     year: "numeric",
   }).format(view);
-  const display = current
-    ? `${new Intl.DateTimeFormat("ru-RU", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      }).format(current)}, ${pad(current.getHours())}:${pad(current.getMinutes())}`
-    : "";
+  useEffect(() => {
+    setDraft(current ? displayDate(current) : "");
+  }, [value]);
+  const commitDraft = (text: string) => {
+    const parsed = parseDisplayDate(text);
+    if (parsed) {
+      setValue(localDateValue(parsed));
+      setDraft(displayDate(parsed));
+    } else if (!text.trim()) {
+      setValue("");
+      setDraft("");
+    } else {
+      setDraft(current ? displayDate(current) : "");
+    }
+  };
   const chooseDay = (day: Date) => {
     const next = new Date(
       day.getFullYear(),
@@ -58,18 +85,29 @@ function DateTimePicker({
       current?.getMinutes() || 0,
     );
     setValue(localDateValue(next));
+    setDraft(displayDate(next));
   };
   return (
     <div className="date-picker">
       <input
         className="date-picker-input"
-        value={display}
-        placeholder="ДД. ММ. ГГГГ, --:--"
-        readOnly
+        value={draft}
+        placeholder="ДД.ММ.ГГГГ, ЧЧ:ММ"
+        inputMode="numeric"
         aria-label="Дата и время"
         aria-required="true"
         aria-expanded={open}
-        onClick={() => setOpen((state) => !state)}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={(event) => commitDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commitDraft(event.currentTarget.value);
+            setOpen(true);
+          }
+          if (event.key === "Escape") setOpen(false);
+        }}
+        onClick={() => setOpen(true)}
       />
       <input type="hidden" name={name} value={value} />
       <button
@@ -107,7 +145,7 @@ function DateTimePicker({
             })}
           </div>
           <label className="date-picker-time">
-            Время
+            Время (24-часовой формат)
             <span className="date-picker-time-grid">
               <select
                 aria-label="Часы"
@@ -144,6 +182,18 @@ function DateTimePicker({
               </select>
             </span>
           </label>
+          <button
+            type="button"
+            className="date-picker-today"
+            onClick={() => {
+              const today = new Date();
+              today.setHours(current?.getHours() || 19, current?.getMinutes() || 0, 0, 0);
+              chooseDay(today);
+              setView(new Date(today.getFullYear(), today.getMonth(), 1));
+            }}
+          >
+            Сегодня
+          </button>
           <button type="button" className="date-picker-done" onClick={() => setOpen(false)}>Готово</button>
         </div>
       )}
