@@ -665,7 +665,7 @@ dialog::backdrop {
 }
 .auth-visual {
   position: relative;
-  height: 220px;
+  height: 260px;
   margin: 0 calc(var(--space-8) * -1) var(--space-7);
   overflow: hidden;
   background: #c9e1ea;
@@ -682,22 +682,22 @@ dialog::backdrop {
   top: 50%;
   left: 50%;
   display: block;
-  width: 112px;
-  height: 70px;
+  width: 148px;
+  height: 92px;
   object-fit: cover;
   border: 1px solid rgb(41 75 86 / 18%);
   box-shadow: 0 8px 16px rgb(41 75 86 / 16%);
   transform-origin: center;
-  filter: saturate(.88) contrast(.95);
+  filter: saturate(.84) contrast(.94) blur(.25px);
 }
-.orbit-card-1 { transform: translate(-50%, -50%) rotate(0deg) translateY(-92px) rotate(0deg); }
-.orbit-card-2 { transform: translate(-50%, -50%) rotate(45deg) translateY(-92px) rotate(-45deg); }
-.orbit-card-3 { transform: translate(-50%, -50%) rotate(90deg) translateY(-92px) rotate(-90deg); }
-.orbit-card-4 { transform: translate(-50%, -50%) rotate(135deg) translateY(-92px) rotate(-135deg); }
-.orbit-card-5 { transform: translate(-50%, -50%) rotate(180deg) translateY(-92px) rotate(-180deg); }
-.orbit-card-6 { transform: translate(-50%, -50%) rotate(225deg) translateY(-92px) rotate(-225deg); }
-.orbit-card-7 { transform: translate(-50%, -50%) rotate(270deg) translateY(-92px) rotate(-270deg); }
-.orbit-card-8 { transform: translate(-50%, -50%) rotate(315deg) translateY(-92px) rotate(-315deg); }
+.orbit-card-1 { transform: translate(-50%, -50%) rotate(0deg) translateY(-108px) rotate(0deg); }
+.orbit-card-2 { transform: translate(-50%, -50%) rotate(45deg) translateY(-108px) rotate(-45deg); }
+.orbit-card-3 { transform: translate(-50%, -50%) rotate(90deg) translateY(-108px) rotate(-90deg); }
+.orbit-card-4 { transform: translate(-50%, -50%) rotate(135deg) translateY(-108px) rotate(-135deg); }
+.orbit-card-5 { transform: translate(-50%, -50%) rotate(180deg) translateY(-108px) rotate(-180deg); }
+.orbit-card-6 { transform: translate(-50%, -50%) rotate(225deg) translateY(-108px) rotate(-225deg); }
+.orbit-card-7 { transform: translate(-50%, -50%) rotate(270deg) translateY(-108px) rotate(-270deg); }
+.orbit-card-8 { transform: translate(-50%, -50%) rotate(315deg) translateY(-108px) rotate(-315deg); }
 /* The orbit container supplies the circular motion while each panel stays readable. */
 .auth-orbit-card {
   animation: auth-card-counterspin 24s linear infinite;
