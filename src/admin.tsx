@@ -168,8 +168,9 @@ export function Admin({
         </div>
         {proposal && (
           <p className="notice proposal-notice">
-            Заполните форму — событие будет отправлено на модерацию. Мы
-            рассмотрим предложение в течение 3 дней.
+            Расскажите о событии — мы проверим его и ответим на указанную почту
+            в течение 3 дней. Хотите следить за своими предложениями?{" "}
+            <a href="/profile?register=1">Зарегистрируйтесь</a> — так будет удобнее.
           </p>
         )}
         <p role="status" aria-live="polite" className={error ? "error" : ""}>
@@ -198,6 +199,19 @@ export function Admin({
                 </h2>
                 {field("title", "Название", true)}
                 {field("organizer", "Организатор")}
+                {proposal && (
+                  <label>
+                    Почта для ответа
+                    <input
+                      name="contactEmail"
+                      type="email"
+                      required
+                      maxLength={254}
+                      autoComplete="email"
+                      defaultValue={editing.contactEmail || ""}
+                    />
+                  </label>
+                )}
                 <datalist id="organizer-names">
                   {[...new Set(events.map((e) => e.organizer).filter(Boolean))]
                     .sort((a, b) => a.localeCompare(b, "ru"))
@@ -264,7 +278,8 @@ export function Admin({
                     name="price"
                     type="number"
                     min="0"
-                    step="0.01"
+                    step="1"
+                    inputMode="numeric"
                     defaultValue={editing.price || 0}
                   />
                 </label>
@@ -327,8 +342,45 @@ export function Admin({
                         {e.status === "published" ? "Опубликовано" : "Черновик"}{" "}
                         · {e.city} · {dateText(e.startsAt)} МСК
                       </p>
+                      {e.contactEmail && (
+                        <p className="muted">Почта для ответа: {e.contactEmail}</p>
+                      )}
                     </div>
                     <div className="actions">
+                      {e.status !== "published" && (
+                        <>
+                          <button
+                            onClick={async () => {
+                              try {
+                                await api(`/api/admin/events/${e.id}`, "PUT", {
+                                  ...e,
+                                  status: "published",
+                                });
+                                await refresh();
+                                notify("Событие опубликовано.");
+                              } catch (err) {
+                                notify((err as Error).message, true);
+                              }
+                            }}
+                          >
+                            Опубликовать
+                          </button>
+                          <button
+                            onClick={async () => {
+                              if (!confirm("Отклонить заявку?")) return;
+                              try {
+                                await api(`/api/admin/events/${e.id}`, "DELETE");
+                                await refresh();
+                                notify("Заявка отклонена.");
+                              } catch (err) {
+                                notify((err as Error).message, true);
+                              }
+                            }}
+                          >
+                            Отклонить
+                          </button>
+                        </>
+                      )}
                       <button onClick={() => edit(e)}>Изменить</button>
                       <button
                         onClick={async () => {

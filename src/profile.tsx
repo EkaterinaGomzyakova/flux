@@ -6,7 +6,11 @@ type Account = { name: string; email: string; role: "user" | "admin" };
 export function Profile() {
   const [account, setAccount] = useState<Account | null>(null),
     [loading, setLoading] = useState(true),
-    [mode, setMode] = useState<"login" | "register">("login"),
+    [mode, setMode] = useState<"login" | "register">(
+      new URLSearchParams(window.location.search).has("register")
+        ? "register"
+        : "login",
+    ),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {

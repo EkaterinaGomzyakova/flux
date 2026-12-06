@@ -2,6 +2,7 @@ export interface EventRecord {
   id: string;
   title: string;
   organizer: string;
+  contactEmail?: string;
   city: string;
   address: string;
   description: string;
@@ -41,7 +42,11 @@ export const dateText = (value: string) =>
     minute: "2-digit",
   }).format(new Date(value));
 export const priceText = (e: EventRecord) =>
-  e.cost === "free" ? "Бесплатно" : `${e.price.toLocaleString("ru-RU")} ₽`;
+  e.cost === "free"
+    ? "Бесплатно"
+    : `${Number(e.price).toLocaleString("ru-RU", {
+        maximumFractionDigits: 0,
+      })} ₽`;
 export async function api<T>(
   path: string,
   method = "GET",

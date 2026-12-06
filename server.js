@@ -273,6 +273,8 @@ export function createApp({
         let event;
         const input = await body();
         try {
+          if (typeof input.contactEmail !== "string" || !input.contactEmail.trim())
+            throw new Error("Укажите почту для ответа");
           event = validateEvent({ ...input, status: "draft", coverUrl: "" });
         } catch (error) {
           throw fail(400, error.message);
