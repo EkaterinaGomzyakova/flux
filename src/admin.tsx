@@ -258,14 +258,6 @@ export function Admin({
                     defaultValue={editing.description}
                   />
                 </label>
-                <label className="full">
-                  Программа
-                  <textarea
-                    name="program"
-                    maxLength={6000}
-                    defaultValue={editing.program}
-                  />
-                </label>
                 {select(
                   "cost",
                   "Стоимость",
