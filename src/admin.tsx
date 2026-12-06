@@ -47,6 +47,7 @@ function DateTimePicker({
   const selected = parseLocalDate(defaultValue);
   const [value, setValue] = useState(defaultValue);
   const [draft, setDraft] = useState(selected ? displayDate(selected) : "");
+  const [timeDraft, setTimeDraft] = useState(selected ? `${pad(selected.getHours())}:${pad(selected.getMinutes())}` : "");
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(
     selected || new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -63,6 +64,7 @@ function DateTimePicker({
   }).format(view);
   useEffect(() => {
     setDraft(current ? displayDate(current) : "");
+    setTimeDraft(current ? `${pad(current.getHours())}:${pad(current.getMinutes())}` : "");
   }, [value]);
   const commitDraft = (text: string) => {
     const parsed = parseDisplayDate(text);
@@ -86,6 +88,7 @@ function DateTimePicker({
     );
     setValue(localDateValue(next));
     setDraft(displayDate(next));
+    setTimeDraft(`${pad(next.getHours())}:${pad(next.getMinutes())}`);
   };
   return (
     <div className="date-picker">
@@ -132,11 +135,13 @@ function DateTimePicker({
             {days.map((day) => {
               const isCurrentMonth = day.getMonth() === view.getMonth();
               const isSelected = current && localDateValue(day).slice(0, 10) === localDateValue(current).slice(0, 10);
+              const now = new Date();
+              const isToday = localDateValue(day).slice(0, 10) === localDateValue(now).slice(0, 10);
               return (
                 <button
                   type="button"
                   key={day.toISOString()}
-                  className={`${isCurrentMonth ? "" : "is-muted"} ${isSelected ? "is-selected" : ""}`}
+                  className={`${isCurrentMonth ? "" : "is-muted"} ${isSelected ? "is-selected" : ""} ${isToday ? "is-today" : ""}`}
                   onClick={() => chooseDay(day)}
                 >
                   {day.getDate()}
@@ -145,55 +150,38 @@ function DateTimePicker({
             })}
           </div>
           <label className="date-picker-time">
-            Время (24-часовой формат)
-            <span className="date-picker-time-grid">
-              <select
-                aria-label="Часы"
-                value={current ? pad(current.getHours()) : ""}
-                disabled={!current}
-                onChange={(event) => {
-                  if (!current) return;
-                  const next = new Date(current);
-                  next.setHours(Number(event.target.value), current.getMinutes(), 0, 0);
-                  setValue(localDateValue(next));
-                }}
-              >
-                <option value="" disabled>Часы</option>
-                {Array.from({ length: 24 }, (_, hour) => (
-                  <option key={hour} value={pad(hour)}>{pad(hour)}</option>
-                ))}
-              </select>
-              <span className="date-picker-time-separator">:</span>
-              <select
-                aria-label="Минуты"
-                value={current ? pad(current.getMinutes()) : ""}
-                disabled={!current}
-                onChange={(event) => {
-                  if (!current) return;
-                  const next = new Date(current);
-                  next.setMinutes(Number(event.target.value), 0, 0);
-                  setValue(localDateValue(next));
-                }}
-              >
-                <option value="" disabled>Минуты</option>
-                {Array.from({ length: 60 }, (_, minute) => (
-                  <option key={minute} value={pad(minute)}>{pad(minute)}</option>
-                ))}
-              </select>
-            </span>
+            Время
+            <input
+              className="date-picker-time-input"
+              inputMode="numeric"
+              placeholder="ЧЧ:ММ"
+              maxLength={5}
+              value={timeDraft}
+              disabled={!current}
+              aria-label="Время"
+              onChange={(event) => {
+                const digits = event.target.value.replace(/\D/g, "").slice(0, 4);
+                setTimeDraft(digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits);
+              }}
+              onBlur={() => {
+                if (!current) return;
+                const match = timeDraft.match(/^(\d{1,2}):(\d{2})$/);
+                if (!match) {
+                  setTimeDraft(`${pad(current.getHours())}:${pad(current.getMinutes())}`);
+                  return;
+                }
+                const hours = Number(match[1]);
+                const minutes = Number(match[2]);
+                if (hours > 23 || minutes > 59) {
+                  setTimeDraft(`${pad(current.getHours())}:${pad(current.getMinutes())}`);
+                  return;
+                }
+                const next = new Date(current);
+                next.setHours(hours, minutes, 0, 0);
+                setValue(localDateValue(next));
+              }}
+            />
           </label>
-          <button
-            type="button"
-            className="date-picker-today"
-            onClick={() => {
-              const today = new Date();
-              today.setHours(current?.getHours() || 19, current?.getMinutes() || 0, 0, 0);
-              chooseDay(today);
-              setView(new Date(today.getFullYear(), today.getMonth(), 1));
-            }}
-          >
-            Сегодня
-          </button>
           <button type="button" className="date-picker-done" onClick={() => setOpen(false)}>Готово</button>
         </div>
       )}
