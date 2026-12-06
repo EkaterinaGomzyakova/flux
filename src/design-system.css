@@ -4,8 +4,8 @@
  *
  * 1. Нейтральный фон, тёмный текст, один акцент #294B56 для взаимодействий.
  *    Цветные изображения принадлежат мероприятиям. Тени не используются.
- * 2. Raleway используется и для интерфейса, и для заголовков:
- *    единая типографическая система с выразительной и спокойной иерархией.
+ * 2. PT Root UI используется и для интерфейса, и для заголовков:
+ *    единая система с разной насыщенностью и ритмом для двух уровней.
  * 3. Один h1 на страницу. Уровень HTML отражает вложенность, класс — роль:
  *    title-display — редакционный заголовок афиши и каталога;
  *    title-page — профиль, админка и название события в диалоге;
@@ -22,17 +22,11 @@
  *    Новые общие значения добавляются сюда, стили компонентов — в styles.css.
  */
 @font-face {
-  font-family: "Raleway";
-  src: url("./assets/Raleway-Regular.ttf") format("truetype");
+  /* PT Root UI — Vitaly Kuzmin, SIL OFL 1.1; assets/PT-Root-UI-OFL.txt. */
+  font-family: "PT Root UI";
+  src: url("./assets/PTRootUI-Variable.woff2") format("woff2");
   font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Raleway";
-  src: url("./assets/Raleway-SemiBold.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 600;
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -50,24 +44,24 @@
   --line: var(--color-line);
   --accent: var(--color-accent);
 
-  --font-family: "Raleway", Arial, sans-serif;
+  --font-family: "PT Root UI", Arial, sans-serif;
   --font-family-display: var(--font-family);
   --font-weight-body: 400;
-  --font-weight-heading: 600;
-  --font-weight-display: 600;
+  --font-weight-heading: 700;
+  --font-weight-display: 700;
   --font-weight-logo: 800;
   --font-variation-body: normal;
   --font-variation-display: normal;
   --tracking-body: normal;
-  --tracking-display: -0.025em;
+  --tracking-display: -0.015em;
   --tracking-logo: -0.075em;
   --tracking-date: normal;
   --tracking-label: 0.125em;
   --tracking-poster-label: 0.0625em;
-  --leading-body: 1.6;
-  --leading-heading: 1.15;
+  --leading-body: 1.5;
+  --leading-heading: 1.08;
   --leading-card: 1.25;
-  --leading-display: 0.95;
+  --leading-display: 0.94;
   --leading-page: 1.05;
 
   --text-xs: 0.75rem;
