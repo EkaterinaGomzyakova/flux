@@ -108,17 +108,41 @@ function DateTimePicker({
           </div>
           <label className="date-picker-time">
             Время
-            <input
-              type="time"
-              value={current ? `${pad(current.getHours())}:${pad(current.getMinutes())}` : "19:00"}
-              onChange={(event) => {
-                const [hours, minutes] = event.target.value.split(":").map(Number);
-                const base = current || new Date();
-                const next = new Date(base);
-                next.setHours(hours || 0, minutes || 0, 0, 0);
-                setValue(localDateValue(next));
-              }}
-            />
+            <span className="date-picker-time-grid">
+              <select
+                aria-label="Часы"
+                value={current ? pad(current.getHours()) : ""}
+                disabled={!current}
+                onChange={(event) => {
+                  if (!current) return;
+                  const next = new Date(current);
+                  next.setHours(Number(event.target.value), current.getMinutes(), 0, 0);
+                  setValue(localDateValue(next));
+                }}
+              >
+                <option value="" disabled>Часы</option>
+                {Array.from({ length: 24 }, (_, hour) => (
+                  <option key={hour} value={pad(hour)}>{pad(hour)}</option>
+                ))}
+              </select>
+              <span className="date-picker-time-separator">:</span>
+              <select
+                aria-label="Минуты"
+                value={current ? pad(current.getMinutes()) : ""}
+                disabled={!current}
+                onChange={(event) => {
+                  if (!current) return;
+                  const next = new Date(current);
+                  next.setMinutes(Number(event.target.value), 0, 0);
+                  setValue(localDateValue(next));
+                }}
+              >
+                <option value="" disabled>Минуты</option>
+                {Array.from({ length: 60 }, (_, minute) => (
+                  <option key={minute} value={pad(minute)}>{pad(minute)}</option>
+                ))}
+              </select>
+            </span>
           </label>
           <button type="button" className="date-picker-done" onClick={() => setOpen(false)}>Готово</button>
         </div>
