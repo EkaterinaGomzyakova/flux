@@ -51,33 +51,25 @@
 .profile-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-6);
+  gap: var(--space-1);
   width: fit-content;
-  border-bottom: var(--border);
   margin-bottom: var(--space-7);
 }
 .profile-tabs button {
   font-size: var(--text-small);
-  position: relative;
-  padding: var(--space-3) 0 calc(var(--space-3) + 1px);
+  padding: var(--space-2) var(--space-3);
   color: var(--color-muted);
   border: 0;
   background: transparent;
+  border-radius: 999px;
 }
 .profile-tabs button:hover {
   color: var(--color-accent);
 }
 .profile-tabs button[aria-pressed="true"] {
   color: var(--color-text);
-}
-.profile-tabs button[aria-pressed="true"]::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  background: var(--color-text);
+  background: var(--color-surface);
+  font-weight: var(--font-weight-label);
 }
 .profile-logout {
   display: block;
