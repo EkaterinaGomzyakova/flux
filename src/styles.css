@@ -301,6 +301,18 @@ textarea {
   border-radius: var(--radius-control);
   font-size: var(--text-base);
 }
+input[type="datetime-local"] {
+  color-scheme: light;
+  accent-color: var(--color-accent);
+}
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 0.72;
+  cursor: pointer;
+}
+input[type="datetime-local"]:focus-visible {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--focus-offset);
+}
 select {
   appearance: none;
   padding-right: var(--space-8);
