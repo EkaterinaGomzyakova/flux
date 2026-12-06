@@ -49,8 +49,14 @@
   --font-weight-body: 400;
   --font-weight-meta: 380;
   --font-weight-label: 450;
-  --font-weight-heading: 520;
-  --font-weight-display: 650;
+  --font-weight-h1: 650;
+  --font-weight-h2: 600;
+  --font-weight-h3: 550;
+  --font-weight-h4: 520;
+  --font-weight-h5: 500;
+  --font-weight-h6: 500;
+  --font-weight-heading: var(--font-weight-h4);
+  --font-weight-display: var(--font-weight-h1);
   --font-weight-logo: 800;
   --font-variation-body: normal;
   --font-variation-display: normal;
@@ -72,10 +78,16 @@
   --text-base: 1rem;
   --text-lead: 1.125rem;
   --text-display: clamp(3.5rem, 7.5vw, 7rem);
-  --text-page: clamp(2rem, 5vw, 3.5rem);
-  --text-section: clamp(1.75rem, 3vw, 1.875rem);
-  --text-subsection: clamp(1.25rem, 2.4vw, 1.5rem);
-  --text-card: 1.375rem;
+  --text-h1: clamp(2rem, 5vw, 3.5rem);
+  --text-h2: clamp(1.75rem, 3vw, 1.875rem);
+  --text-h3: clamp(1.25rem, 2.4vw, 1.5rem);
+  --text-h4: 1.375rem;
+  --text-h5: 1.125rem;
+  --text-h6: 1rem;
+  --text-page: var(--text-h1);
+  --text-section: var(--text-h2);
+  --text-subsection: var(--text-h3);
+  --text-card: var(--text-h4);
   --text-poster: clamp(1.375rem, 2vw, 1.75rem);
   --text-poster-featured: clamp(1.75rem, 3vw, 2.5rem);
   --text-list: clamp(1.625rem, 4vw, 3.25rem);
@@ -123,7 +135,7 @@
   background: var(--color-background);
 }
 
-/* Базовые уровни HTML и роли используют одну шкалу. */
+/* Семантические уровни HTML используют одну шкалу Geist. */
 :where(h1, h2, h3, h4, h5, h6),
 :where(
   .title-display,
@@ -145,27 +157,44 @@
 }
 h1,
 .title-page {
-  font-size: var(--text-page);
+  font-size: var(--text-h1);
+  font-weight: var(--font-weight-h1);
   line-height: var(--leading-page);
 }
 h2,
 .title-section {
-  font-size: var(--text-section);
+  font-size: var(--text-h2);
+  font-weight: var(--font-weight-h2);
 }
 h3,
 .title-subsection {
-  font-size: var(--text-subsection);
+  font-size: var(--text-h3);
+  font-weight: var(--font-weight-h3);
 }
 h4,
 .title-card {
-  font-size: var(--title-card-size, var(--text-card));
+  font-size: var(--title-card-size, var(--text-h4));
+  font-weight: var(--font-weight-h4);
   line-height: var(--leading-card);
 }
 h5 {
-  font-size: var(--text-lead);
+  font-size: var(--text-h5);
+  font-weight: var(--font-weight-h5);
 }
 h6 {
+  font-size: var(--text-h6);
+  font-weight: var(--font-weight-h6);
+}
+p {
   font-size: var(--text-base);
+  font-weight: var(--font-weight-body);
+  line-height: var(--leading-body);
+  margin: 0 0 var(--space-4);
+}
+small {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-meta);
+  line-height: var(--leading-body);
 }
 .title-display {
   font-size: var(--text-display);
