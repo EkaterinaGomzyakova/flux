@@ -1,5 +1,5 @@
 import { Header } from "./header";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { api, dateText, EventRecord, topics, types } from "./shared";
 import { Icon } from "./icons";
 
@@ -303,6 +303,7 @@ export function Admin({
     [cover, setCover] = useState(""),
     [cost, setCost] = useState<"free" | "paid">("free"),
     [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const confirmRef = useRef<HTMLDialogElement>(null);
   const notify = (text: string, bad = false) => {
     setMessage(text);
     setError(bad);
@@ -327,6 +328,12 @@ export function Admin({
       document.title = "Редакция — Флюкс";
     }
   }, [proposal]);
+  useEffect(() => {
+    const dialog = confirmRef.current;
+    if (!dialog) return;
+    if (confirmAction && !dialog.open) dialog.showModal();
+    if (!confirmAction && dialog.open) dialog.close();
+  }, [confirmAction]);
   function edit(event: Draft) {
     setEditing(event);
     setCover(event.coverUrl || "");
@@ -692,10 +699,20 @@ export function Admin({
         )}
       </main>
       {confirmAction && (
-        <dialog className="confirm-dialog" open aria-labelledby="confirm-title">
-          <p className="confirm-kicker">
-            {confirmAction.kind === "delete" ? "Удаление события" : "Модерация заявки"}
-          </p>
+        <dialog
+          ref={confirmRef}
+          className="confirm-dialog"
+          aria-labelledby="confirm-title"
+          onCancel={() => setConfirmAction(null)}
+        >
+          <button
+            type="button"
+            className="close"
+            aria-label="Закрыть"
+            onClick={() => setConfirmAction(null)}
+          >
+            <Icon name="x" />
+          </button>
           <h2 id="confirm-title" className="title-section">
             {confirmAction.kind === "delete" ? "Удалить событие?" : "Отклонить заявку?"}
           </h2>
