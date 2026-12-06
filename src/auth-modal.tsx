@@ -62,13 +62,21 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
         ))}
         <div className="auth-visual-fade" />
       </div>
-      <h2 id="auth-title">Войти или зарегистрироваться</h2>
-      <form className="form-stack" onSubmit={submit}>
-        <label>Почта<input name="email" type="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} /></label>
-        {message && <p className="auth-message" role="alert">{message}</p>}
-        <button className="primary" disabled={busy}>Продолжить</button>
-      </form>
-      <p className="auth-local-note">Продолжая, вы соглашаетесь с политикой конфиденциальности.</p>
+      {message ? (
+        <>
+          <h2 id="auth-title">Проверьте почту</h2>
+          <p className="auth-success" role="status">{message}</p>
+        </>
+      ) : (
+        <>
+          <h2 id="auth-title">Войти или зарегистрироваться</h2>
+          <form className="form-stack" onSubmit={submit}>
+            <label>Почта<input name="email" type="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} /></label>
+            <button className="primary" disabled={busy}>Продолжить</button>
+          </form>
+          <p className="auth-local-note">Продолжая, вы соглашаетесь с политикой конфиденциальности.</p>
+        </>
+      )}
     </dialog>
   );
 }
