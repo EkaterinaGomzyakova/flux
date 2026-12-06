@@ -7,6 +7,7 @@ type IconName =
   | "bookmark"
   | "edit"
   | "trash"
+  | "calendar"
   | "telegram";
 
 export function Icon({
@@ -72,6 +73,13 @@ export function Icon({
     return (
       <svg {...common}>
         <path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+      </svg>
+    );
+  if (name === "calendar")
+    return (
+      <svg {...common}>
+        <rect x="3" y="5" width="18" height="16" rx="1" />
+        <path d="M16 3v4M8 3v4M3 10h18" />
       </svg>
     );
   if (name === "telegram")

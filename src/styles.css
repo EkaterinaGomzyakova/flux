@@ -313,6 +313,104 @@ input[type="datetime-local"]:focus-visible {
   outline: var(--focus-width) solid var(--color-accent);
   outline-offset: var(--focus-offset);
 }
+.date-picker {
+  position: relative;
+}
+.date-picker-input {
+  padding-right: 44px;
+  cursor: pointer;
+}
+.date-picker-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  transform: translateY(-50%);
+}
+.date-picker-toggle:hover {
+  color: var(--color-accent);
+}
+.date-picker-popover {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  width: 300px;
+  padding: var(--space-4);
+  border: var(--border-strong);
+  background: var(--color-background);
+  box-shadow: var(--shadow);
+}
+.date-picker-head,
+.date-picker-weekdays,
+.date-picker-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.date-picker-head {
+  grid-template-columns: 32px 1fr 32px;
+  align-items: center;
+  margin-bottom: var(--space-3);
+  text-align: center;
+  text-transform: capitalize;
+}
+.date-picker-head button,
+.date-picker-days button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.date-picker-head button {
+  font-size: 1.5rem;
+  color: var(--color-muted);
+}
+.date-picker-head button:hover,
+.date-picker-days button:hover {
+  color: var(--color-accent);
+  background: var(--color-surface);
+}
+.date-picker-weekdays {
+  margin-bottom: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+  text-transform: uppercase;
+}
+.date-picker-days button.is-muted {
+  color: var(--color-line);
+}
+.date-picker-days button.is-selected {
+  background: var(--color-text);
+  color: var(--color-background);
+}
+.date-picker-time {
+  margin-top: var(--space-4);
+  font-size: var(--text-caption);
+}
+.date-picker-time input {
+  margin-top: var(--space-1);
+}
+.date-picker-done {
+  width: 100%;
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: var(--border-strong);
+  background: var(--color-text);
+  color: var(--color-background);
+}
+.date-picker-done:hover {
+  background: var(--color-accent);
+}
 select {
   appearance: none;
   padding-right: var(--space-8);
@@ -835,6 +933,9 @@ dialog::backdrop {
   }
 }
 @media (max-width: 600px) {
+  .date-picker-popover {
+    width: min(300px, calc(100vw - 40px));
+  }
   header {
     display: grid;
     grid-template-columns: 1fr auto;

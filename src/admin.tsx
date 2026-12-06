@@ -7,6 +7,126 @@ type Draft = Partial<EventRecord>;
 type AddressSuggestion = { label: string; value: string };
 type ConfirmAction = { kind: "delete" | "reject"; event: EventRecord };
 
+const pad = (value: number) => String(value).padStart(2, "0");
+const parseLocalDate = (value: string) => {
+  const [date, time = "00:00"] = value.split("T");
+  const [year, month, day] = date.split("-").map(Number);
+  const [hours, minutes] = time.split(":").map(Number);
+  return year && month && day
+    ? new Date(year, month - 1, day, hours || 0, minutes || 0)
+    : null;
+};
+const localDateValue = (date: Date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
+function DateTimePicker({
+  name,
+  defaultValue = "",
+}: {
+  name: string;
+  defaultValue?: string;
+}) {
+  const selected = parseLocalDate(defaultValue);
+  const [value, setValue] = useState(defaultValue);
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState(
+    selected || new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  );
+  const current = parseLocalDate(value);
+  const monthStart = new Date(view.getFullYear(), view.getMonth(), 1);
+  const firstDay = (monthStart.getDay() + 6) % 7;
+  const days = Array.from({ length: 42 }, (_, index) =>
+    new Date(view.getFullYear(), view.getMonth(), index - firstDay + 1),
+  );
+  const monthLabel = new Intl.DateTimeFormat("ru-RU", {
+    month: "long",
+    year: "numeric",
+  }).format(view);
+  const display = current
+    ? `${new Intl.DateTimeFormat("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      }).format(current)}, ${pad(current.getHours())}:${pad(current.getMinutes())}`
+    : "";
+  const chooseDay = (day: Date) => {
+    const next = new Date(
+      day.getFullYear(),
+      day.getMonth(),
+      day.getDate(),
+      current?.getHours() || 0,
+      current?.getMinutes() || 0,
+    );
+    setValue(localDateValue(next));
+  };
+  return (
+    <div className="date-picker">
+      <input
+        className="date-picker-input"
+        value={display}
+        placeholder="ДД. ММ. ГГГГ, --:--"
+        readOnly
+        aria-label="Дата и время"
+        aria-required="true"
+        aria-expanded={open}
+        onClick={() => setOpen((state) => !state)}
+      />
+      <input type="hidden" name={name} value={value} />
+      <button
+        type="button"
+        className="date-picker-toggle"
+        aria-label="Открыть календарь"
+        onClick={() => setOpen((state) => !state)}
+      >
+        <Icon name="calendar" size={18} />
+      </button>
+      {open && (
+        <div className="date-picker-popover" role="dialog" aria-label="Выбор даты и времени">
+          <div className="date-picker-head">
+            <button type="button" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))} aria-label="Предыдущий месяц">‹</button>
+            <strong>{monthLabel}</strong>
+            <button type="button" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))} aria-label="Следующий месяц">›</button>
+          </div>
+          <div className="date-picker-weekdays">
+            {["пн", "вт", "ср", "чт", "пт", "сб", "вс"].map((day) => <span key={day}>{day}</span>)}
+          </div>
+          <div className="date-picker-days">
+            {days.map((day) => {
+              const isCurrentMonth = day.getMonth() === view.getMonth();
+              const isSelected = current && localDateValue(day).slice(0, 10) === localDateValue(current).slice(0, 10);
+              return (
+                <button
+                  type="button"
+                  key={day.toISOString()}
+                  className={`${isCurrentMonth ? "" : "is-muted"} ${isSelected ? "is-selected" : ""}`}
+                  onClick={() => chooseDay(day)}
+                >
+                  {day.getDate()}
+                </button>
+              );
+            })}
+          </div>
+          <label className="date-picker-time">
+            Время
+            <input
+              type="time"
+              value={current ? `${pad(current.getHours())}:${pad(current.getMinutes())}` : "19:00"}
+              onChange={(event) => {
+                const [hours, minutes] = event.target.value.split(":").map(Number);
+                const base = current || new Date();
+                const next = new Date(base);
+                next.setHours(hours || 0, minutes || 0, 0, 0);
+                setValue(localDateValue(next));
+              }}
+            />
+          </label>
+          <button type="button" className="date-picker-done" onClick={() => setOpen(false)}>Готово</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AddressAutocomplete({ value = "" }: { value?: string }) {
   const [query, setQuery] = useState(value);
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
@@ -154,6 +274,10 @@ export function Admin({
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget));
+    if (!data.startsAt || !data.endsAt) {
+      notify("Выберите дату и время начала и окончания события.", true);
+      return;
+    }
     setBusy(true);
     try {
       await api(
@@ -339,21 +463,11 @@ export function Admin({
                 </datalist>
                 <label>
                   Начало (МСК)
-                  <input
-                    type="datetime-local"
-                    name="startsAt"
-                    required
-                    defaultValue={dateInput(editing.startsAt)}
-                  />
+                  <DateTimePicker name="startsAt" defaultValue={dateInput(editing.startsAt)} />
                 </label>
                 <label>
                   Окончание (МСК)
-                  <input
-                    type="datetime-local"
-                    name="endsAt"
-                    required
-                    defaultValue={dateInput(editing.endsAt)}
-                  />
+                  <DateTimePicker name="endsAt" defaultValue={dateInput(editing.endsAt)} />
                 </label>
                 {field("city", "Город / Онлайн", true)}
                 {select("format", "Формат", ["Офлайн", "Онлайн"])}
