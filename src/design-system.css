@@ -4,8 +4,8 @@
  *
  * 1. Нейтральный фон, тёмный текст, один акцент #294B56 для взаимодействий.
  *    Цветные изображения принадлежат мероприятиям. Тени не используются.
- * 2. PT Root UI используется и для интерфейса, и для заголовков:
- *    единая система с разной насыщенностью и ритмом для двух уровней.
+ * 2. Golos Text используется для интерфейса, Roboto Condensed — для узких
+ *    редакционных заголовков и плотной иерархии.
  * 3. Один h1 на страницу. Уровень HTML отражает вложенность, класс — роль:
  *    title-display — редакционный заголовок афиши и каталога;
  *    title-page — профиль, админка и название события в диалоге;
@@ -22,9 +22,17 @@
  *    Новые общие значения добавляются сюда, стили компонентов — в styles.css.
  */
 @font-face {
-  /* PT Root UI — Vitaly Kuzmin, SIL OFL 1.1; assets/PT-Root-UI-OFL.txt. */
-  font-family: "PT Root UI";
-  src: url("./assets/PTRootUI-Variable.woff2") format("woff2");
+  /* Golos Text — The Golos Text Project Authors, SIL OFL 1.1. */
+  font-family: "Golos Text";
+  src: url("./assets/GolosText-Variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  /* Roboto Condensed — The Roboto Project Authors, SIL OFL 1.1. */
+  font-family: "Roboto Condensed";
+  src: url("./assets/RobotoCondensed-Variable.ttf") format("truetype");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
@@ -44,24 +52,24 @@
   --line: var(--color-line);
   --accent: var(--color-accent);
 
-  --font-family: "PT Root UI", Arial, sans-serif;
-  --font-family-display: var(--font-family);
+  --font-family: "Golos Text", Arial, sans-serif;
+  --font-family-display: "Roboto Condensed", "Golos Text", Arial, sans-serif;
   --font-weight-body: 400;
-  --font-weight-heading: 700;
+  --font-weight-heading: 600;
   --font-weight-display: 700;
   --font-weight-logo: 800;
   --font-variation-body: normal;
   --font-variation-display: normal;
   --tracking-body: normal;
-  --tracking-display: -0.015em;
+  --tracking-display: -0.01em;
   --tracking-logo: -0.075em;
   --tracking-date: normal;
   --tracking-label: 0.125em;
   --tracking-poster-label: 0.0625em;
-  --leading-body: 1.5;
-  --leading-heading: 1.08;
+  --leading-body: 1.55;
+  --leading-heading: 1.05;
   --leading-card: 1.25;
-  --leading-display: 0.94;
+  --leading-display: 0.92;
   --leading-page: 1.05;
 
   --text-xs: 0.75rem;
