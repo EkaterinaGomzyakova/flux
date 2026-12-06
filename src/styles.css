@@ -61,7 +61,7 @@
   color: var(--color-muted);
   border: 0;
   background: transparent;
-  border-radius: 999px;
+  border-radius: 0;
 }
 .profile-tabs button:hover {
   color: var(--color-accent);
@@ -391,6 +391,9 @@ select {
   border-block: var(--border);
   padding: var(--space-12) 0;
   line-height: var(--leading-body);
+}
+.organizers-page .empty {
+  border-block: 0;
 }
 .calendar-toolbar {
   display: flex;

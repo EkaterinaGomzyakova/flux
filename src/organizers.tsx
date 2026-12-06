@@ -95,7 +95,7 @@ export function Organizers() {
   return (
     <>
       <Header />
-      <main>
+      <main className="organizers-page">
         <section className="hero">
           <h1 className="organizer-title title-display">
             {page?.name || requested || "Организаторы"}
