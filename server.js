@@ -434,13 +434,18 @@ export function createApp({
           path === "/profile" ||
           path === "/suggest" ||
           path === "/organizers" ||
-          /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path))
+          /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path) ||
+          /^\/event-placeholders\/[a-zA-Z0-9_.-]+\.png$/.test(path))
       ) {
-        const file = path.startsWith("/assets/") ? path.slice(1) : "index.html";
+        const file = path.startsWith("/assets/") || path.startsWith("/event-placeholders/")
+          ? path.slice(1)
+          : "index.html";
         res.setHeader(
           "Content-Type",
           file.endsWith(".js")
             ? "text/javascript"
+            : file.endsWith(".png")
+              ? "image/png"
             : file.endsWith(".woff2")
               ? "font/woff2"
               : file.endsWith(".css")
