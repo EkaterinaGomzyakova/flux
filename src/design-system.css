@@ -47,6 +47,8 @@
   --font-family: "Golos Text", Arial, sans-serif;
   --font-family-display: var(--font-family);
   --font-weight-body: 400;
+  --font-weight-meta: 400;
+  --font-weight-label: 500;
   --font-weight-heading: 600;
   --font-weight-display: 700;
   --font-weight-logo: 800;
@@ -59,10 +61,10 @@
   --tracking-label: 0.125em;
   --tracking-poster-label: 0.0625em;
   --leading-body: 1.55;
-  --leading-heading: 1.05;
-  --leading-card: 1.25;
-  --leading-display: 0.92;
-  --leading-page: 1.05;
+  --leading-heading: 1.1;
+  --leading-card: 1.18;
+  --leading-display: 0.96;
+  --leading-page: 1.08;
 
   --text-xs: 0.75rem;
   --text-caption: 0.8125rem;

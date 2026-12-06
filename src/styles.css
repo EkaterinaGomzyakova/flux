@@ -274,12 +274,14 @@ p {
 .meta {
   color: var(--color-muted);
   font-size: var(--text-small);
+  font-weight: var(--font-weight-meta);
 }
 label {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   font-size: var(--text-small);
+  font-weight: var(--font-weight-label);
 }
 input,
 select,
