@@ -1,6 +1,8 @@
 type View = "list" | "calendar";
 import { Icon } from "./icons";
 import { FluxLogo } from "./flux-logo";
+import { useState } from "react";
+import { AuthModal } from "./auth-modal";
 export function Header({
   view,
   onNavigate,
@@ -8,7 +10,9 @@ export function Header({
   view?: View;
   onNavigate?: (view: View) => void;
 }) {
+  const [authOpen, setAuthOpen] = useState(false);
   return (
+    <>
     <header>
       <a className="logo" href="/">
         <FluxLogo />
@@ -62,9 +66,17 @@ export function Header({
         aria-label="Профиль"
         title="Профиль"
         aria-current={location.pathname === "/profile" ? "page" : undefined}
+        onClick={(event) => {
+          if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            setAuthOpen(true);
+          }
+        }}
       >
         <Icon name="user" size={22} />
       </a>
     </header>
+    <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+    </>
   );
 }
