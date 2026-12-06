@@ -693,16 +693,16 @@ dialog::backdrop {
   transform-origin: center;
   filter: saturate(.84) contrast(.94) blur(.25px);
 }
-.orbit-card-1 { --position-angle: 0deg; --face-angle: 0deg; }
-.orbit-card-2 { --position-angle: 45deg; --face-angle: -90deg; }
-.orbit-card-3 { --position-angle: 90deg; --face-angle: -180deg; }
-.orbit-card-4 { --position-angle: 135deg; --face-angle: -270deg; }
-.orbit-card-5 { --position-angle: 180deg; --face-angle: 0deg; }
-.orbit-card-6 { --position-angle: 225deg; --face-angle: 270deg; }
-.orbit-card-7 { --position-angle: 270deg; --face-angle: 180deg; }
-.orbit-card-8 { --position-angle: 315deg; --face-angle: 90deg; }
+.orbit-card-1 { --position-angle: 0deg; }
+.orbit-card-2 { --position-angle: 45deg; }
+.orbit-card-3 { --position-angle: 90deg; }
+.orbit-card-4 { --position-angle: 135deg; }
+.orbit-card-5 { --position-angle: 180deg; }
+.orbit-card-6 { --position-angle: 225deg; }
+.orbit-card-7 { --position-angle: 270deg; }
+.orbit-card-8 { --position-angle: 315deg; }
 .auth-orbit-card {
-  transform: translate(-50%, -50%) rotateY(var(--position-angle)) translateZ(220px) rotateY(var(--face-angle));
+  transform: translate(-50%, -50%) rotateY(var(--position-angle)) translateZ(220px);
 }
 @keyframes auth-ring-spin {
   from { transform: rotateX(12deg) rotateY(0deg); }
