@@ -4,8 +4,8 @@
  *
  * 1. Нейтральный фон, тёмный текст, один акцент #294B56 для взаимодействий.
  *    Цветные изображения принадлежат мероприятиям. Тени не используются.
- * 2. Golos Text используется для интерфейса и заголовков:
- *    единая система с разной насыщенностью и ритмом для двух уровней.
+ * 2. Geist используется для интерфейса и заголовков:
+ *    единая современная система с умеренно плотным H1 и более лёгким текстом.
  * 3. Один h1 на страницу. Уровень HTML отражает вложенность, класс — роль:
  *    title-display — редакционный заголовок афиши и каталога;
  *    title-page — профиль, админка и название события в диалоге;
@@ -22,9 +22,9 @@
  *    Новые общие значения добавляются сюда, стили компонентов — в styles.css.
  */
 @font-face {
-  /* Golos Text — The Golos Text Project Authors, SIL OFL 1.1. */
-  font-family: "Golos Text";
-  src: url("./assets/GolosText-Variable.ttf") format("truetype");
+  /* Geist Sans — Vercel Inc., SIL Open Font License 1.1. */
+  font-family: "Geist";
+  src: url("./assets/Geist-Variable.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
@@ -44,13 +44,13 @@
   --line: var(--color-line);
   --accent: var(--color-accent);
 
-  --font-family: "Golos Text", Arial, sans-serif;
+  --font-family: "Geist", Arial, sans-serif;
   --font-family-display: var(--font-family);
   --font-weight-body: 400;
-  --font-weight-meta: 400;
-  --font-weight-label: 500;
-  --font-weight-heading: 600;
-  --font-weight-display: 700;
+  --font-weight-meta: 380;
+  --font-weight-label: 450;
+  --font-weight-heading: 520;
+  --font-weight-display: 650;
   --font-weight-logo: 800;
   --font-variation-body: normal;
   --font-variation-display: normal;
@@ -60,11 +60,11 @@
   --tracking-date: normal;
   --tracking-label: 0.125em;
   --tracking-poster-label: 0.0625em;
-  --leading-body: 1.55;
-  --leading-heading: 1.1;
-  --leading-card: 1.18;
-  --leading-display: 0.96;
-  --leading-page: 1.08;
+  --leading-body: 1.5;
+  --leading-heading: 1.08;
+  --leading-card: 1.16;
+  --leading-display: 0.98;
+  --leading-page: 1.06;
 
   --text-xs: 0.75rem;
   --text-caption: 0.8125rem;

@@ -17,8 +17,7 @@ COPY --chown=node:node bot ./bot
 COPY --chown=node:node scripts ./scripts
 COPY --chown=node:node migrations ./migrations
 COPY --from=build --chown=node:node /app/dist ./dist
-COPY --chown=node:node src/assets/Allo-OFL.txt ./font-licenses/Allo-OFL.txt
-COPY --chown=node:node src/assets/GolosText-OFL.txt ./font-licenses/GolosText-OFL.txt
+COPY --chown=node:node src/assets/Geist-LICENSE.txt ./font-licenses/Geist-LICENSE.txt
 USER node
 EXPOSE 3000
 CMD ["node","server.js"]
