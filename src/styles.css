@@ -677,33 +677,38 @@ dialog::backdrop {
   inset: 0;
   transform-style: preserve-3d;
   transform-origin: center center;
-  animation: auth-carousel-turn 20s linear infinite;
+  animation: auth-carousel-sway 9s ease-in-out infinite alternate;
 }
 .auth-orbit-card {
   position: absolute;
   top: 50%;
   left: 50%;
   display: block;
-  width: 148px;
-  height: 92px;
+  width: 96px;
+  height: 72px;
   object-fit: cover;
   border: 1px solid rgb(41 75 86 / 18%);
   box-shadow: 0 8px 16px rgb(41 75 86 / 16%);
   transform-origin: center;
   filter: saturate(.84) contrast(.94) blur(.25px);
 }
-.orbit-card-1 { --x: -198px; --angle: 52deg; }
-.orbit-card-2 { --x: -142px; --angle: 38deg; }
-.orbit-card-3 { --x: -84px; --angle: 24deg; }
-.orbit-card-4 { --x: -28px; --angle: 10deg; }
-.orbit-card-5 { --x: 28px; --angle: -10deg; }
-.orbit-card-6 { --x: 84px; --angle: -24deg; }
-.orbit-card-7 { --x: 142px; --angle: -38deg; }
-.orbit-card-8 { --x: 198px; --angle: -52deg; }
+.orbit-card-1 { --x: -225px; --angle: 48deg; }
+.orbit-card-2 { --x: -175px; --angle: 38deg; }
+.orbit-card-3 { --x: -125px; --angle: 28deg; }
+.orbit-card-4 { --x: -75px; --angle: 18deg; }
+.orbit-card-5 { --x: -25px; --angle: 8deg; }
+.orbit-card-6 { --x: 25px; --angle: -8deg; }
+.orbit-card-7 { --x: 75px; --angle: -18deg; }
+.orbit-card-8 { --x: 125px; --angle: -28deg; }
+.orbit-card-9 { --x: 175px; --angle: -38deg; }
+.orbit-card-10 { --x: 225px; --angle: -48deg; }
 .auth-orbit-card {
-  transform: translate(calc(-50% + var(--x)), -50%) rotateY(var(--angle)) translateZ(90px);
+  transform: translate(calc(-50% + var(--x)), -50%) rotateX(14deg) rotateY(var(--angle)) translateZ(90px);
 }
-@keyframes auth-carousel-turn { to { transform: rotateY(360deg); } }
+@keyframes auth-carousel-sway {
+  from { transform: rotateX(3deg) rotateY(-8deg) translateY(8px); }
+  to { transform: rotateX(8deg) rotateY(8deg) translateY(-4px); }
+}
 .auth-orbit-card:hover { filter: saturate(1) contrast(1); }
 .auth-visual-fade {
   pointer-events: none;

@@ -5,6 +5,9 @@ const authCovers = [
   "/event-placeholders/motion-gallery.png",
   "/event-placeholders/soft-exhibition.png",
   "/event-placeholders/studio-talk.png",
+  "/event-placeholders/talk-side.png",
+  "/event-placeholders/workshop-overhead.png",
+  "/event-placeholders/exhibition-overhead.png",
 ];
 
 export function AuthModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -68,7 +71,7 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
       </button>
       <div className="auth-visual" aria-hidden="true">
         <div className="auth-orbit">
-          {Array.from({ length: 8 }, (_, index) => (
+          {Array.from({ length: 10 }, (_, index) => (
             <img
               key={index}
               className={`auth-orbit-card orbit-card-${index + 1}`}
