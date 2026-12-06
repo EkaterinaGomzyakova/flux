@@ -5,6 +5,7 @@ import { Icon } from "./icons";
 
 type Draft = Partial<EventRecord>;
 type AddressSuggestion = { label: string; value: string };
+type ConfirmAction = { kind: "delete" | "reject"; event: EventRecord };
 
 function AddressAutocomplete({ value = "" }: { value?: string }) {
   const [query, setQuery] = useState(value);
@@ -118,7 +119,8 @@ export function Admin({
     [editing, setEditing] = useState<Draft | null>(null),
     [busy, setBusy] = useState(false),
     [cover, setCover] = useState(""),
-    [cost, setCost] = useState<"free" | "paid">("free");
+    [cost, setCost] = useState<"free" | "paid">("free"),
+    [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const notify = (text: string, bad = false) => {
     setMessage(text);
     setError(bad);
@@ -202,6 +204,22 @@ export function Admin({
       notify((e as Error).message, true);
     } finally {
       setBusy(false);
+    }
+  }
+  async function confirmActionRequest() {
+    if (!confirmAction) return;
+    const { kind, event } = confirmAction;
+    setConfirmAction(null);
+    try {
+      await api(
+        `/api/admin/events/${event.id}`,
+        kind === "delete" ? "DELETE" : "PUT",
+        kind === "reject" ? { ...event, status: "draft" } : undefined,
+      );
+      await refresh();
+      notify(kind === "delete" ? "Событие удалено." : "Заявка отклонена.");
+    } catch (e) {
+      notify((e as Error).message, true);
     }
   }
   const field = (
@@ -464,40 +482,27 @@ export function Admin({
                             Опубликовать
                           </button>
                           <button
-                            onClick={async () => {
-                              if (!confirm("Отклонить заявку?")) return;
-                              try {
-                                await api(`/api/admin/events/${e.id}`, "DELETE");
-                                await refresh();
-                                notify("Заявка отклонена.");
-                              } catch (err) {
-                                notify((err as Error).message, true);
-                              }
-                            }}
+                            onClick={() => setConfirmAction({ kind: "reject", event: e })}
                           >
                             Отклонить
                           </button>
                         </>
                       )}
-                      <button onClick={() => edit(e)}>Изменить</button>
                       <button
-                        onClick={async () => {
-                          if (
-                            !confirm(
-                              "Удалить событие? Это действие нельзя отменить.",
-                            )
-                          )
-                            return;
-                          try {
-                            await api(`/api/admin/events/${e.id}`, "DELETE");
-                            await refresh();
-                            notify("Событие удалено.");
-                          } catch (e) {
-                            notify((e as Error).message, true);
-                          }
-                        }}
+                        className="icon-button"
+                        onClick={() => edit(e)}
+                        aria-label={`Изменить: ${e.title}`}
+                        title="Изменить событие"
                       >
-                        Удалить
+                        <Icon name="edit" size={18} />
+                      </button>
+                      <button
+                        className="icon-button danger-button"
+                        onClick={() => setConfirmAction({ kind: "delete", event: e })}
+                        aria-label={`Удалить: ${e.title}`}
+                        title="Удалить событие"
+                      >
+                        <Icon name="trash" size={18} />
                       </button>
                     </div>
                   </article>
@@ -508,6 +513,30 @@ export function Admin({
           </>
         )}
       </main>
+      {confirmAction && (
+        <dialog className="confirm-dialog" open aria-labelledby="confirm-title">
+          <p className="confirm-kicker">
+            {confirmAction.kind === "delete" ? "Удаление события" : "Модерация заявки"}
+          </p>
+          <h2 id="confirm-title" className="title-section">
+            {confirmAction.kind === "delete" ? "Удалить событие?" : "Отклонить заявку?"}
+          </h2>
+          <p>
+            {confirmAction.kind === "delete"
+              ? "Событие будет удалено без возможности восстановления."
+              : "Заявка останется в черновиках и не будет опубликована."}
+          </p>
+          <div className="actions confirm-actions">
+            <button
+              className={confirmAction.kind === "delete" ? "danger-action" : "primary"}
+              onClick={() => void confirmActionRequest()}
+            >
+              {confirmAction.kind === "delete" ? "Удалить" : "Отклонить"}
+            </button>
+            <button onClick={() => setConfirmAction(null)}>Отмена</button>
+          </div>
+        </dialog>
+      )}
     </>
   );
 }

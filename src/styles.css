@@ -683,6 +683,26 @@ dialog::backdrop {
 .admin-item .actions {
   margin: 0;
 }
+.admin-item .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--color-muted);
+}
+.admin-item .icon-button:hover {
+  color: var(--color-accent);
+  border-color: currentColor;
+}
+.admin-item .danger-button {
+  color: var(--color-error);
+}
+.admin-item .danger-button:hover {
+  color: #7c1b1b;
+  border-color: currentColor;
+}
 .admin-item .title-card {
   margin: 0 0 var(--space-2);
 }

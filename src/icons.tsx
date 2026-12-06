@@ -5,6 +5,8 @@ type IconName =
   | "x"
   | "arrow-up-right"
   | "bookmark"
+  | "edit"
+  | "trash"
   | "telegram";
 
 export function Icon({
@@ -57,6 +59,19 @@ export function Icon({
     return (
       <svg {...common}>
         <path d="M6 3h12v18l-6-4-6 4V3Z" />
+      </svg>
+    );
+  if (name === "edit")
+    return (
+      <svg {...common}>
+        <path d="m4 16.5-.8 3.3 3.3-.8L18.7 6.8a2.1 2.1 0 0 0-3-3L4 16.5Z" />
+        <path d="m14.5 5.5 4 4" />
+      </svg>
+    );
+  if (name === "trash")
+    return (
+      <svg {...common}>
+        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" />
       </svg>
     );
   if (name === "telegram")
