@@ -4,8 +4,8 @@
  *
  * 1. Нейтральный фон, тёмный текст, один акцент #294B56 для взаимодействий.
  *    Цветные изображения принадлежат мероприятиям. Тени не используются.
- * 2. Allo: основной текст 400 / ROND 0 / обычный межбуквенный интервал.
- *    Крупные заголовки 680 / ROND 10; малые 500 / ROND 0.
+ * 2. Raleway для интерфейса и Unbounded для крупных заголовков:
+ *    спокойный текстовый ритм и более выразительная редакционная иерархия.
  * 3. Один h1 на страницу. Уровень HTML отражает вложенность, класс — роль:
  *    title-display — редакционный заголовок афиши и каталога;
  *    title-page — профиль, админка и название события в диалоге;
@@ -22,11 +22,31 @@
  *    Новые общие значения добавляются сюда, стили компонентов — в styles.css.
  */
 @font-face {
-  /* Allo 1.2.3, Josh Puckett — SIL OFL 1.1; assets/Allo-OFL.txt. */
-  font-family: "Allo";
-  src: url("./assets/AlloVariable.woff2") format("woff2");
+  font-family: "Raleway";
+  src: url("./assets/Raleway-Regular.ttf") format("truetype");
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Raleway";
+  src: url("./assets/Raleway-SemiBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Unbounded";
+  src: url("./assets/Unbounded-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Unbounded";
+  src: url("./assets/Unbounded-SemiBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
   font-display: swap;
 }
 
@@ -44,13 +64,14 @@
   --line: var(--color-line);
   --accent: var(--color-accent);
 
-  --font-family: "Allo", Arial, sans-serif;
+  --font-family: "Raleway", Arial, sans-serif;
+  --font-family-display: "Unbounded", "Raleway", Arial, sans-serif;
   --font-weight-body: 400;
-  --font-weight-heading: 500;
-  --font-weight-display: 680;
+  --font-weight-heading: 600;
+  --font-weight-display: 600;
   --font-weight-logo: 800;
-  --font-variation-body: "ROND" 0;
-  --font-variation-display: "ROND" 10, "opsz" 32;
+  --font-variation-body: normal;
+  --font-variation-display: normal;
   --tracking-body: normal;
   --tracking-display: -0.025em;
   --tracking-logo: -0.075em;
@@ -131,7 +152,7 @@
   .title-poster,
   .title-list
 ) {
-  font-family: var(--font-family);
+  font-family: var(--font-family-display);
   font-weight: var(--font-weight-heading);
   font-variation-settings: var(--font-variation-body);
   letter-spacing: var(--tracking-body);
