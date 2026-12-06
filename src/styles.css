@@ -692,16 +692,16 @@ dialog::backdrop {
   transform-origin: center;
   filter: saturate(.84) contrast(.94) blur(.25px);
 }
-.orbit-card-1 { --angle: 0deg; }
-.orbit-card-2 { --angle: 45deg; }
-.orbit-card-3 { --angle: 90deg; }
-.orbit-card-4 { --angle: 135deg; }
-.orbit-card-5 { --angle: 180deg; }
-.orbit-card-6 { --angle: 225deg; }
-.orbit-card-7 { --angle: 270deg; }
-.orbit-card-8 { --angle: 315deg; }
+.orbit-card-1 { --x: -198px; --angle: 52deg; }
+.orbit-card-2 { --x: -142px; --angle: 38deg; }
+.orbit-card-3 { --x: -84px; --angle: 24deg; }
+.orbit-card-4 { --x: -28px; --angle: 10deg; }
+.orbit-card-5 { --x: 28px; --angle: -10deg; }
+.orbit-card-6 { --x: 84px; --angle: -24deg; }
+.orbit-card-7 { --x: 142px; --angle: -38deg; }
+.orbit-card-8 { --x: 198px; --angle: -52deg; }
 .auth-orbit-card {
-  transform: translate(-50%, -50%) rotateY(var(--angle)) translateZ(230px);
+  transform: translate(calc(-50% + var(--x)), -50%) rotateY(var(--angle)) translateZ(90px);
 }
 @keyframes auth-carousel-turn { to { transform: rotateY(360deg); } }
 .auth-orbit-card:hover { filter: saturate(1) contrast(1); }
