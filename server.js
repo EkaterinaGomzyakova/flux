@@ -188,7 +188,6 @@ export function createApp({
         const login = typeof value.email === "string" ? value.email.trim().toLowerCase() : "";
         if (login.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login))
           throw fail(400, "Укажите корректную почту");
-        if (login === adminEmail) throw fail(409, "Для администратора используйте вход в админку");
         let account = (await pool.query("SELECT id,login,name FROM users WHERE login=$1", [login])).rows[0];
         if (!account) {
           account = (await pool.query(
