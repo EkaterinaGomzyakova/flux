@@ -4,8 +4,8 @@
  *
  * 1. Нейтральный фон, тёмный текст, один акцент #294B56 для взаимодействий.
  *    Цветные изображения принадлежат мероприятиям. Тени не используются.
- * 2. Golos Text используется для интерфейса, Roboto Condensed — для узких
- *    редакционных заголовков и плотной иерархии.
+ * 2. Golos Text используется для интерфейса и заголовков:
+ *    единая система с разной насыщенностью и ритмом для двух уровней.
  * 3. Один h1 на страницу. Уровень HTML отражает вложенность, класс — роль:
  *    title-display — редакционный заголовок афиши и каталога;
  *    title-page — профиль, админка и название события в диалоге;
@@ -29,14 +29,6 @@
   font-weight: 100 900;
   font-display: swap;
 }
-@font-face {
-  /* Roboto Condensed — The Roboto Project Authors, SIL OFL 1.1. */
-  font-family: "Roboto Condensed";
-  src: url("./assets/RobotoCondensed-Variable.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
 
 :root {
   --color-background: #fafaf8;
@@ -53,7 +45,7 @@
   --accent: var(--color-accent);
 
   --font-family: "Golos Text", Arial, sans-serif;
-  --font-family-display: "Roboto Condensed", "Golos Text", Arial, sans-serif;
+  --font-family-display: var(--font-family);
   --font-weight-body: 400;
   --font-weight-heading: 600;
   --font-weight-display: 700;
