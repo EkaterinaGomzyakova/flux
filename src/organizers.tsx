@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Header } from "./header";
-import { Detail, EventCard, readHash } from "./site";
+import { Detail, EventCard, readHash, SearchField } from "./site";
 import { api, EventRecord, organizerHref } from "./shared";
 import { Icon } from "./icons";
 import { FluxLogo } from "./flux-logo";
@@ -155,14 +155,13 @@ export function Organizers() {
             </>
           ) : (
             <>
-              <label className="organizer-search">
-                Поиск организатора
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </label>
+              <SearchField
+                value={query}
+                onChange={setQuery}
+                onClear={() => setQuery("")}
+                label="Поиск организаторов"
+                placeholder="Название организатора"
+              />
               <ul className="organizer-list">
                 {shown.map((organizer) => (
                   <li key={organizer.name}>

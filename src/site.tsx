@@ -36,6 +36,44 @@ const empty: Filters = {
   cost: "",
   date: "",
 };
+export function SearchField({
+  value,
+  onChange,
+  onClear,
+  placeholder,
+  label,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onClear: () => void;
+  placeholder: string;
+  label: string;
+}) {
+  return (
+    <label className="search-field">
+      <span className="sr-only">{label}</span>
+      <Icon name="search" size={20} />
+      <input
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={label}
+      />
+      {value && (
+        <button
+          type="button"
+          className="search-clear"
+          onClick={onClear}
+          aria-label="Очистить поиск"
+          title="Очистить поиск"
+        >
+          <Icon name="x" size={16} />
+        </button>
+      )}
+    </label>
+  );
+}
 const params = new URLSearchParams(location.search);
 const requestedDate = params.get("date");
 if (
@@ -302,7 +340,7 @@ export function Afisha() {
     .filter(
       (e) =>
         !filters.q ||
-        [e.title, e.organizer, e.description, e.topic]
+        [e.title, e.organizer, e.description, e.topic, e.city, e.address, e.type]
           .join(" ")
           .toLocaleLowerCase("ru")
           .includes(filters.q.toLocaleLowerCase("ru")),
@@ -371,15 +409,13 @@ export function Afisha() {
         </section>
         <section className="workspace" aria-label={names[view]}>
           <form className="filters" onSubmit={(e) => e.preventDefault()}>
-            <label className="search">
-              Поиск
-              <input
-                type="search"
-                value={filters.q}
-                onChange={(e) => update("q", e.target.value)}
-                placeholder="Событие, тема или организатор"
-              />
-            </label>
+            <SearchField
+              value={filters.q}
+              onChange={(value) => update("q", value)}
+              onClear={() => update("q", "")}
+              label="Поиск событий"
+              placeholder="Название, тема или организатор"
+            />
             <div className="filter-row">
               {select("city", "Город", cities)}
               {select("topic", "Направление", topics)}
