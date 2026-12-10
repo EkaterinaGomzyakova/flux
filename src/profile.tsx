@@ -2,7 +2,7 @@ import { Header } from "./header";
 import { Admin } from "./admin";
 import { FormEvent, useEffect, useState } from "react";
 import { api, topics } from "./shared";
-type Account = { name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[] };
+type Account = { id?: string; name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[] };
 export function Profile() {
   const [account, setAccount] = useState<Account | null>(null),
     [loading, setLoading] = useState(true),
@@ -77,7 +77,7 @@ export function Profile() {
           <section className="profile-panel">
             <h2 className="profile-name title-section">{account.name}</h2>
             <p className="muted">{account.email}</p>
-            {account.role === "admin" ? null : (
+            {account.id && (
               <>
               {!account.city && !account.interests?.length && (
                 <p className="notice profile-onboarding">
@@ -131,9 +131,7 @@ export function Profile() {
               onClick={async () => {
                 try {
                   await api("/api/logout", "POST", {});
-                  setAccount(null);
-                  setMode("login");
-                  setMessage("");
+                  window.location.href = "/";
                 } catch (e) {
                   setMessage((e as Error).message);
                 }

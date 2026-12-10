@@ -133,8 +133,15 @@ export function createApp({
           )
         ).rows[0];
       const localAdmin = !production && member?.login === "mail2kat@yandex.ru";
+      const adminMember = adminSession
+        ? (await pool.query(
+            "SELECT id,login,name,city,interests FROM users WHERE login=$1",
+            [adminEmail],
+          )).rows[0]
+        : null;
+      const editableMember = member || adminMember;
       const profile = adminSession
-        ? { role: "admin", name: "Администратор", email: adminEmail }
+        ? { id: adminMember?.id, role: "admin", name: adminMember?.name || "Администратор", email: adminEmail, city: adminMember?.city || "", interests: adminMember?.interests || [] }
         : localAdmin
           ? { id: member.id, role: "admin", name: member.name, email: member.login, city: member.city, interests: member.interests || [] }
         : member
@@ -172,7 +179,7 @@ export function createApp({
         return json(200, { ok: true });
       }
       if (path === "/api/profile" && req.method === "PUT") {
-        if (!member || adminSession)
+        if (!editableMember)
           throw fail(403, "Редактирование профиля недоступно");
         const value = await body();
         if (
@@ -187,7 +194,7 @@ export function createApp({
           ? [...new Set(value.interests.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean))].slice(0, 10)
           : [];
         await pool.query("UPDATE users SET name=$2, city=$3, interests=$4 WHERE id=$1", [
-          member.id,
+          editableMember.id,
           value.name.trim(),
           city,
           interests,
