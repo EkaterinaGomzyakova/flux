@@ -32,5 +32,5 @@ UPDATE events SET data = jsonb_set(data, '{topic}', to_jsonb(
     ELSE data->>'topic'
   END
 ))
-WHERE data->>'topic' IN ('Графический дизайн', 'Продуктовый дизайн', 'Дизайн-индустрия');
+WHERE data->>'topic' IN ('Графический дизайн', 'Продуктовый дизайн', 'Дизайн-индустрия', 'Цифровой дизайн');
 COMMIT;
