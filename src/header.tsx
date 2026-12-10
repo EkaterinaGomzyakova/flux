@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AuthModal } from "./auth-modal";
 import { api } from "./shared";
 
-type Account = { name: string; email: string; role: "user" | "admin" };
+type Account = { name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[] };
 export function Header({
   view,
   onNavigate,
@@ -87,6 +87,10 @@ export function Header({
           Предложить мероприятие
         </a>
       </nav>
+      {account && <div className="header-preferences">
+        <a href="/profile?edit=city">{account.city || "Город"}</a>
+        <a href="/profile?edit=interests">{account.interests?.length ? `${account.interests.length} интересов` : "Интересы"}</a>
+      </div>}
       <div className="profile-menu-wrap" ref={menuRef}>
         <a
           className="profile-button"

@@ -132,22 +132,22 @@ export function createApp({
         token &&
         (
           await pool.query(
-            "SELECT users.id,users.login,users.name,users.city,users.interests FROM user_sessions JOIN users ON users.id=user_sessions.user_id WHERE user_sessions.token_hash=$1 AND user_sessions.expires_at>$2",
+            "SELECT users.id,users.login,users.name,users.city,users.interests,users.avatar_url FROM user_sessions JOIN users ON users.id=user_sessions.user_id WHERE user_sessions.token_hash=$1 AND user_sessions.expires_at>$2",
             [tokenHash(token), new Date()],
           )
         ).rows[0];
       const localAdmin = !production && member?.login === "mail2kat@yandex.ru";
       const adminMember = adminSession
         ? (await pool.query(
-            "SELECT id,login,name,city,interests FROM users WHERE login=$1",
+            "SELECT id,login,name,city,interests,avatar_url FROM users WHERE login=$1",
             [adminEmail],
           )).rows[0]
         : null;
       const editableMember = member || adminMember;
       const profile = adminSession
-        ? { id: adminMember?.id, role: "admin", name: adminMember?.name || "Администратор", email: adminEmail, city: adminMember?.city || "", interests: adminMember?.interests || [] }
+        ? { id: adminMember?.id, role: "admin", name: adminMember?.name || "Администратор", email: adminEmail, city: adminMember?.city || "", interests: adminMember?.interests || [], avatarUrl: adminMember?.avatar_url || "" }
         : localAdmin
-          ? { id: member.id, role: "admin", name: member.name, email: member.login, city: member.city, interests: member.interests || [] }
+          ? { id: member.id, role: "admin", name: member.name, email: member.login, city: member.city, interests: member.interests || [], avatarUrl: member.avatar_url || "" }
         : member
           ? {
               id: member.id,
@@ -156,6 +156,7 @@ export function createApp({
               role: "user",
               city: member.city,
               interests: member.interests || [],
+              avatarUrl: member.avatar_url || "",
             }
           : null;
       const setCookie = (id) =>
@@ -200,13 +201,29 @@ export function createApp({
         const interests = Array.isArray(value.interests)
           ? [...new Set(value.interests.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => allowedTags.has(item)))].slice(0, 10)
           : [];
-        await pool.query("UPDATE users SET name=$2, city=$3, interests=$4 WHERE id=$1", [
+        const avatarUrl = typeof value.avatarUrl === "string" && /^\/uploads\/[a-f0-9]{32}\.(png|jpg|webp)$/.test(value.avatarUrl) ? value.avatarUrl : (editableMember.avatar_url || "");
+        await pool.query("UPDATE users SET name=$2, city=$3, interests=$4, avatar_url=$5 WHERE id=$1", [
           editableMember.id,
           value.name.trim(),
           city,
           interests,
+          avatarUrl,
         ]);
-        return json(200, { ...profile, name: value.name.trim(), city, interests });
+        return json(200, { ...profile, name: value.name.trim(), city, interests, avatarUrl });
+      }
+      if (path === "/api/profile/avatar" && req.method === "POST") {
+        if (!editableMember) throw fail(403, "Войдите в профиль");
+        const data = await raw(5 * 1024 * 1024);
+        const png = data.length > 8 && data.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+        const jpg = data.length > 3 && data[0] === 255 && data[1] === 216 && data[2] === 255;
+        const webp = data.length > 12 && data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP";
+        if (!png && !jpg && !webp) throw fail(400, "Допустимы PNG, JPEG и WebP до 5 МБ");
+        const name = `${randomBytes(16).toString("hex")}.${png ? "png" : jpg ? "jpg" : "webp"}`;
+        await mkdir(uploads, { recursive: true });
+        await writeFile(join(uploads, name), data, { flag: "wx", mode: 0o644 });
+        const url = `/uploads/${name}`;
+        await pool.query("UPDATE users SET avatar_url=$2 WHERE id=$1", [editableMember.id, url]);
+        return json(201, { url });
       }
       if (path === "/api/auth/local" && req.method === "POST") {
         if (production) throw fail(404, "Страница не найдена");
@@ -417,9 +434,14 @@ export function createApp({
             throw fail(400, error.message);
           }
           if (match) {
+            const previous = await store.get(match[1]);
+            if (previous?.createdBy) event.createdBy = previous.createdBy;
             if (!(await store.update(event)))
               throw fail(404, "Мероприятие не найдено");
-          } else await store.insert(event);
+          } else {
+            event.createdBy = editableMember.id;
+            await store.insert(event);
+          }
           return json(match ? 200 : 201, event);
         }
         if (match && req.method === "DELETE") {

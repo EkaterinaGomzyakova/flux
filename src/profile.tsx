@@ -3,7 +3,7 @@ import { Admin } from "./admin";
 import { FormEvent, useEffect, useState } from "react";
 import { api, EventRecord, topicIcons, topics } from "./shared";
 import { Icon } from "./icons";
-type Account = { id?: string; name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[] };
+type Account = { id?: string; name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[]; avatarUrl?: string };
 export function Profile() {
   const settings = location.pathname === "/settings";
   const [account, setAccount] = useState<Account | null>(null),
@@ -15,7 +15,11 @@ export function Profile() {
     ),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
-    [bookmarkedEvents, setBookmarkedEvents] = useState<EventRecord[]>([]);
+    [bookmarkedEvents, setBookmarkedEvents] = useState<EventRecord[]>([]),
+    [createdEvents, setCreatedEvents] = useState<EventRecord[]>([]),
+    [collection, setCollection] = useState<"saved" | "created">("saved"),
+    [cityOpen, setCityOpen] = useState(() => new URLSearchParams(location.search).get("edit") === "city"),
+    [interestsOpen, setInterestsOpen] = useState(() => new URLSearchParams(location.search).get("edit") === "interests");
   useEffect(() => {
     document.title = "Профиль — Флюкс";
     api<Account | null>("/api/profile")
@@ -30,7 +34,10 @@ export function Profile() {
     const ids = new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : []);
     api<EventRecord[]>("/api/events")
       .then((events) => {
-        if (active) setBookmarkedEvents(events.filter((event) => ids.has(event.id)));
+        if (active) {
+          setBookmarkedEvents(events.filter((event) => ids.has(event.id)));
+          setCreatedEvents(events.filter((event) => (event as EventRecord & { createdBy?: string }).createdBy === account.id || event.organizer === account.name));
+        }
       })
       .catch(() => {
         if (active) setBookmarkedEvents([]);
@@ -76,6 +83,20 @@ export function Profile() {
       setBusy(false);
     }
   }
+  async function uploadAvatar(file: File) {
+    if (!file || busy) return;
+    setBusy(true);
+    try {
+      const result = await fetch("/api/profile/avatar", { method: "POST", body: file });
+      const value = await result.json();
+      if (!result.ok) throw new Error(value.error || "Не удалось загрузить фото");
+      setAccount((current) => current ? { ...current, avatarUrl: value.url } : current);
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   if (account?.role === "admin" && location.pathname === "/admin")
     return (
       <Admin authorized />
@@ -92,8 +113,13 @@ export function Profile() {
           <p>Загрузка…</p>
         ) : account ? (
           <section className="profile-panel">
-            <h2 className="profile-name title-section">{account.name}</h2>
-            <p className="muted">{account.email}</p>
+            <div className="profile-hero">
+              <label className="profile-avatar" title="Добавить фото">
+                {account.avatarUrl ? <img src={account.avatarUrl} alt="" /> : <Icon name="user" size={34} />}
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => event.target.files?.[0] && uploadAvatar(event.target.files[0])} />
+              </label>
+              <div><h2 className="profile-name title-section">{account.name}</h2><p className="muted">{account.email}</p></div>
+            </div>
             {account.id && (
               <>
               {!settings && !account.city && !account.interests?.length && (
@@ -101,7 +127,7 @@ export function Profile() {
                   Укажите город и интересы по желанию — так рекомендации будут точнее.
                 </p>
               )}
-              <form className="form-stack" onSubmit={save}>
+              {settings ? <form className="form-stack" onSubmit={save}>
                 {settings ? <label>
                   Имя
                   <input
@@ -143,10 +169,22 @@ export function Profile() {
                   </div>
                 </fieldset>}
                 <button disabled={busy}>Сохранить</button>
-              </form>
-              <section className="profile-bookmarks" aria-labelledby="bookmarks-title">
-                <h2 id="bookmarks-title" className="title-section">Сохранённые мероприятия</h2>
-                {bookmarkedEvents.length ? (
+              </form> : <>
+              <div className="profile-preference-actions">
+                <button type="button" className="profile-preference" onClick={() => setCityOpen(true)}>
+                  <span>Город</span><strong>{account.city || "Указать город"}</strong>
+                </button>
+                <button type="button" className="profile-preference" onClick={() => setInterestsOpen(true)}>
+                  <span>Интересы</span><strong>{account.interests?.length ? `${account.interests.length} выбрано` : "Выбрать интересы"}</strong>
+                </button>
+              </div>
+              </>}
+              {!settings && <section className="profile-bookmarks" aria-labelledby="bookmarks-title">
+                <div className="profile-collection-tabs" role="tablist">
+                  <button type="button" role="tab" aria-selected={collection === "saved"} onClick={() => setCollection("saved")}>Сохранённые</button>
+                  <button type="button" role="tab" aria-selected={collection === "created"} onClick={() => setCollection("created")}>Созданные</button>
+                </div>
+                {collection === "saved" && bookmarkedEvents.length ? (
                   <div className="profile-bookmark-list">
                     {bookmarkedEvents.map((event) => (
                       <a className="profile-bookmark" href={`/#event=${encodeURIComponent(event.id)}`} key={event.id}>
@@ -155,8 +193,13 @@ export function Profile() {
                       </a>
                     ))}
                   </div>
-                ) : <p className="muted">Вы ещё не добавили мероприятия в закладки.</p>}
+                ) : collection === "created" && createdEvents.length ? (
+                  <div className="profile-bookmark-list">{createdEvents.map((event) => <a className="profile-bookmark" href={`/#event=${encodeURIComponent(event.id)}`} key={event.id}><strong>{event.title}</strong><span className="muted">{event.city} · {event.topic}</span></a>)}</div>
+                ) : <p className="profile-empty">{collection === "saved" ? <>Сохраняйте понравившиеся мероприятия, чтобы быстро вернуться к ним.<br /><a href="/">Перейти к мероприятиям →</a></> : <>Создайте своё мероприятие — оно появится здесь.<br /><a href="/suggest">Предложить мероприятие →</a></>}</p>}
               </section>
+              }
+              {cityOpen && <dialog open className="profile-dialog"><button type="button" className="close" onClick={() => setCityOpen(false)}><Icon name="x" size={20} /></button><h2 className="title-section">Ваш город</h2><form className="form-stack" onSubmit={async (event) => { await save(event); setCityOpen(false); }}><input type="hidden" name="name" value={account.name} /><input name="city" defaultValue={account.city || ""} placeholder="Например, Москва" autoFocus />{(account.interests || []).map((interest) => <input type="hidden" name="interests" value={interest} key={interest} />)}<button disabled={busy}>Сохранить</button></form></dialog>}
+              {interestsOpen && <dialog open className="profile-dialog"><button type="button" className="close" onClick={() => setInterestsOpen(false)}><Icon name="x" size={20} /></button><h2 className="title-section">Ваши интересы</h2><form className="form-stack" onSubmit={async (event) => { await save(event); setInterestsOpen(false); }}><input type="hidden" name="name" value={account.name} /><input type="hidden" name="city" value={account.city || ""} /><div className="interest-options">{topics.map((topic, index) => <label className="interest-chip" key={topic}><input type="checkbox" name="interests" value={topic} defaultChecked={account.interests?.includes(topic)} /><span className="interest-chip-content"><Icon name={topicIcons[index]} size={16} />{topic}</span></label>)}</div><button disabled={busy}>Сохранить</button></form></dialog>}
               </>
             )}
             <button
