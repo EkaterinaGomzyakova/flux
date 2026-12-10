@@ -50,14 +50,14 @@ export function Header({
       <nav aria-label="Основная навигация">
         {(
           [
-            ["list", "Афиша", "/"],
-            ["calendar", "Календарь", "/?view=calendar"],
+            ["list", "Афиша", "/events"],
+            ["calendar", "Календарь", "/events?view=calendar"],
           ] as const
         ).map(([value, label, href]) => (
           <a
             key={value}
             href={href}
-            aria-current={view === value ? "page" : undefined}
+            aria-current={location.pathname === "/events" && view === value ? "page" : undefined}
             onClick={
               onNavigate
                 ? (e) => {

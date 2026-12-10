@@ -551,6 +551,7 @@ export function createApp({
       if (
         req.method === "GET" &&
         (path === "/" ||
+          path === "/events" ||
           path === "/admin" ||
           path === "/profile" ||
           path === "/suggest" ||

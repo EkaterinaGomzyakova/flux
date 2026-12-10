@@ -193,8 +193,8 @@ export function Organizers() {
           <FluxLogo />
         </div>
         <nav className="footer-nav" aria-label="Навигация в подвале">
-          <a href="/">Афиша</a>
-          <a href="/?view=calendar">Календарь</a>
+          <a href="/events">Афиша</a>
+          <a href="/events?view=calendar">Календарь</a>
           <a href="/organizers">Организаторы</a>
         </nav>
         <a

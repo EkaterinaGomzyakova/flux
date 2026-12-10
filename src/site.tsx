@@ -329,7 +329,7 @@ export function Afisha() {
     history.replaceState(
       null,
       "",
-      `/${query.size ? "?" + query : ""}${location.hash}`,
+      `/events${query.size ? "?" + query : ""}${location.hash}`,
     );
   }, [filters, view]);
   const update = (key: keyof Filters, value: string) => {
@@ -552,8 +552,8 @@ export function Afisha() {
           <FluxLogo />
         </div>
         <nav className="footer-nav" aria-label="Навигация в подвале">
-          <a href="/">Афиша</a>
-          <a href="/?view=calendar">Календарь</a>
+          <a href="/events">Афиша</a>
+          <a href="/events?view=calendar">Календарь</a>
           <a href="/organizers">Организаторы</a>
         </nav>
         <a
