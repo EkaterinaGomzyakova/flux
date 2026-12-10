@@ -54,6 +54,20 @@
 .profile-menu a:focus-visible {
   background: var(--color-surface);
 }
+.profile-menu-logout {
+  display: block;
+  width: 100%;
+  padding: var(--space-4);
+  border: 0;
+  border-top: var(--border);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+}
+.profile-menu-logout:hover,
+.profile-menu-logout:focus-visible {
+  background: var(--color-surface);
+}
 .button-icon,
 .logout-button,
 .close {

@@ -123,8 +123,22 @@ export function Header({
                 }
               }}
             >Профиль</a>
+            {account && <a href="/profile#settings" role="menuitem" onClick={() => setMenuOpen(false)}>Настройки</a>}
             {account?.role === "admin" && (
               <a href="/admin" role="menuitem" onClick={() => setMenuOpen(false)}>Админка</a>
+            )}
+            {account && (
+              <button
+                type="button"
+                className="profile-menu-logout"
+                role="menuitem"
+                onClick={async () => {
+                  await api("/api/logout", "POST", {});
+                  window.location.href = "/";
+                }}
+              >
+                Выйти
+              </button>
             )}
           </div>
         )}
