@@ -6,10 +6,8 @@
  *    Цветные изображения принадлежат мероприятиям. Тени не используются.
  * 2. Geist используется для интерфейса и заголовков:
  *    единая современная система с умеренно плотным H1 и более лёгким текстом.
- * 3. Один h1 на страницу. Уровень HTML отражает вложенность, класс — роль:
- *    title-display — редакционный заголовок афиши и каталога;
- *    title-page — профиль, админка и название события в диалоге;
- *    title-section / title-subsection — раздел и подраздел;
+ * 3. Один крупный h1 на страницу. Уровень HTML отражает вложенность:
+ *    h2 / h3 — раздел и подраздел;
  *    title-card — название карточки; title-poster — текстовая афиша;
  *    title-list — название организатора в списке.
  *    Ведущая карточка меняет только --title-poster-size / --title-card-size.
@@ -70,7 +68,6 @@
   --leading-heading: 1.08;
   --leading-card: 1.16;
   --leading-display: 0.98;
-  --leading-page: 1.06;
 
   --text-xs: 0.75rem;
   --text-caption: 0.8125rem;
@@ -84,9 +81,7 @@
   --text-h4: 1.375rem;
   --text-h5: 1.125rem;
   --text-h6: 1rem;
-  --text-page: var(--text-h1);
   --text-section: var(--text-h2);
-  --text-subsection: var(--text-h3);
   --text-card: var(--text-h4);
   --text-poster: clamp(1.375rem, 2vw, 1.75rem);
   --text-poster-featured: clamp(1.75rem, 3vw, 2.5rem);
@@ -138,8 +133,6 @@
 /* Семантические уровни HTML используют одну шкалу Geist. */
 :where(h1, h2, h3, h4, h5, h6),
 :where(
-  .title-display,
-  .title-page,
   .title-section,
   .title-subsection,
   .title-card,
@@ -155,11 +148,10 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-h1,
-.title-page {
-  font-size: var(--text-h1);
-  font-weight: var(--font-weight-h1);
-  line-height: var(--leading-page);
+h1 {
+  font-size: var(--text-display);
+  font-weight: var(--font-weight-display);
+  line-height: var(--leading-display);
 }
 h2,
 .title-section {
@@ -196,11 +188,6 @@ small {
   font-weight: var(--font-weight-meta);
   line-height: var(--leading-body);
 }
-.title-display {
-  font-size: var(--text-display);
-  line-height: var(--leading-display);
-  margin-block: var(--space-9);
-}
 .title-poster {
   font-size: var(--title-poster-size, var(--text-poster));
   line-height: var(--leading-card);
@@ -210,9 +197,7 @@ small {
   font-size: var(--text-list);
   margin: 0;
 }
-h1,
-.title-display,
-.title-page {
+h1 {
   font-weight: var(--font-weight-display);
   font-variation-settings: var(--font-variation-display);
   letter-spacing: var(--tracking-display);
@@ -229,6 +214,5 @@ h1,
     --text-display: clamp(2rem, 9vw, 3rem);
     --text-poster: 1.5rem;
     --text-logo: 2.25rem;
-    --text-subsection: 1.25rem;
   }
 }

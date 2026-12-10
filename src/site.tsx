@@ -12,7 +12,7 @@ import {
   types,
 } from "./shared";
 import { Icon } from "./icons";
-import { FluxLogo } from "./flux-logo";
+import { Footer } from "./footer";
 type View = "list" | "calendar";
 type UserPreferences = { city?: string; interests?: string[] };
 const names: Record<View, string> = {
@@ -128,7 +128,7 @@ export function EventCard({
             <strong className="title-card">{e.title}</strong>
           </div>
         )}
-        {e.coverUrl && <h2 className="title-card">{e.title}</h2>}
+        {e.coverUrl && <h3 className="title-card">{e.title}</h3>}
       </button>
       <div className="event-bottom">
         <span>{priceText(e)}</span>
@@ -206,7 +206,7 @@ export function Detail({
             <span className="event-tag">{event.type}</span>
             <span className="event-tag">{event.topic}</span>
           </div>
-          <h2 className="title-page">{event.title}</h2>
+          <h2 className="title-section">{event.title}</h2>
           <div className="detail-facts">
             <div>
               {dateText(event.startsAt)} МСК
@@ -419,7 +419,7 @@ export function Afisha() {
       <Header view={view} onNavigate={setView} />
       <main id="content">
         <section className="hero">
-          <h1 className="title-display">
+          <h1>
             Афиша
             <br />
             дизайн-мероприятий
@@ -547,23 +547,7 @@ export function Afisha() {
           )}
         </section>
       </main>
-      <footer>
-        <div className="footer-logo-art" aria-hidden="true">
-          <FluxLogo />
-        </div>
-        <nav className="footer-nav" aria-label="Навигация в подвале">
-          <a href="/events">Афиша</a>
-          <a href="/events?view=calendar">Календарь</a>
-          <a href="/organizers">Организаторы</a>
-        </nav>
-        <a
-          className="telegram-link"
-          href="https://t.me/flux_meetups"
-          aria-label="Флюкс в Telegram"
-        >
-          <Icon name="telegram" size={22} />
-        </a>
-      </footer>
+      <Footer />
       {detail && (
         <Detail
           key={detail}

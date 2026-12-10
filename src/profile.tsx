@@ -107,7 +107,7 @@ export function Profile() {
     <>
       <Header />
       <main className="admin-main">
-        {(!account || settings) && <h1 className="title-page">{account ? "Настройки" : "Вход"}</h1>}
+        {(!account || settings) && <h1>{account ? "Настройки" : "Вход"}</h1>}
         {(!account || settings) && <p role="status" aria-live="polite">{message}</p>}
         {loading ? (
           <p>Загрузка…</p>

@@ -316,7 +316,7 @@ export function Admin({
     [organizers, setOrganizers] = useState<OrganizerSummary[]>([]),
     [collections, setCollections] = useState<AdminCollection[]>([]),
     [submissions, setSubmissions] = useState<Submission[]>([]),
-    [section, setSection] = useState<"events" | "collections" | "submissions">("events"),
+    [section, setSection] = useState<"events" | "collections" | "organizers" | "submissions">("events"),
     [collectionForm, setCollectionForm] = useState<AdminCollection | null>(null),
     [message, setMessage] = useState(""),
     [error, setError] = useState(false),
@@ -486,17 +486,10 @@ export function Admin({
       <Header />
       <main className="admin-main">
         <div className="admin-heading">
-          <h1 className="title-page">
-            {proposal ? "Предложить мероприятие" : "Мероприятия"}
+          <h1>
+            {proposal ? "Предложить мероприятие" : "Админка"}
           </h1>
         </div>
-        {proposal && (
-          <p className="notice proposal-notice">
-            Расскажите о мероприятии — мы проверим его и ответим на указанную почту
-            в течение 3 дней. Хотите следить за своими предложениями?{" "}
-            <a href="/profile?register=1">Зарегистрируйтесь</a> — так будет удобнее.
-          </p>
-        )}
         <p role="status" aria-live="polite" className={error ? "error" : ""}>
           {message}
         </p>
@@ -506,39 +499,21 @@ export function Admin({
           </a>
         ) : (
           <>
-            {!proposal && <div className="admin-tools">
-              <button className="primary" onClick={() => edit({})}>
-                <Icon name="plus" />
-                Добавить мероприятие
-              </button>
-            </div>}
             {!proposal && editing === null && (
               <div className="profile-tabs admin-section-tabs" role="tablist" aria-label="Разделы админки">
-                {([["events", "Мероприятия"], ["collections", "Подборки"], ["submissions", "Заявки"]] as const).map(([key, label]) => (
+                {([["events", "Мероприятия"], ["collections", "Подборки"], ["organizers", "Организаторы"], ["submissions", "Заявки"]] as const).map(([key, label]) => (
                   <button key={key} role="tab" aria-selected={section === key} className={section === key ? "is-active" : ""} onClick={() => setSection(key)}>{label}{key === "submissions" && submissions.filter((item) => item.status === "pending").length ? ` · ${submissions.filter((item) => item.status === "pending").length}` : ""}</button>
                 ))}
               </div>
             )}
             {!proposal && editing === null && section === "events" && (
-              <section className="admin-dashboard" aria-label="Обзор админки">
+              <section className="admin-dashboard" aria-label="Обзор мероприятий">
                 <div className="admin-stats">
-                  <div><strong>{events.length}</strong><span>Мероприятий</span></div>
-                  <div><strong>{events.filter((event) => event.status === "published").length}</strong><span>Опубликовано</span></div>
-                  <div><strong>{organizers.length}</strong><span>Организаторов</span></div>
+                  <div><strong>{events.filter((event) => event.status === "published" && new Date(event.endsAt) >= new Date()).length}</strong><span>Предстоящие</span></div>
+                  <div><strong>{events.filter((event) => event.status === "published" && new Date(event.endsAt) < new Date()).length}</strong><span>В архиве</span></div>
+                  <div><strong>{submissions.filter((item) => item.status === "pending").length}</strong><span>На модерации</span></div>
                 </div>
-                <div className="admin-subheading">
-                  <h2 className="title-section">Организаторы</h2>
-                  <a href="/organizers">Открыть раздел</a>
-                </div>
-                {organizers.length ? (
-                  <div className="organizer-admin-table" role="table">
-                    {organizers.slice().sort((a, b) => b.eventCount - a.eventCount).map((organizer) => (
-                      <a className="organizer-admin-row" role="row" key={organizer.name} href={`/organizers?name=${encodeURIComponent(organizer.name)}`}>
-                        <span>{organizer.name}</span><span>{organizer.eventCount} {organizer.eventCount === 1 ? "мероприятие" : "мероприятий"}</span>
-                      </a>
-                    ))}
-                  </div>
-                ) : <p className="muted">Организаторов пока нет.</p>}
+                <div className="admin-subheading"><h2 className="title-section">Мероприятия</h2><button className="primary" onClick={() => edit({})}><Icon name="plus" /> Добавить мероприятие</button></div>
               </section>
             )}
             {editing !== null ? (
@@ -671,6 +646,11 @@ export function Admin({
                   </button>
                 </div>
               </form>
+            ) : section === "organizers" ? (
+              <section className="admin-content-list" aria-label="Организаторы">
+                <div className="admin-subheading"><h2 className="title-section">Организаторы</h2><a href="/organizers">Открыть раздел ↗</a></div>
+                {organizers.length ? <div className="organizer-admin-table">{organizers.slice().sort((a, b) => b.eventCount - a.eventCount).map((organizer) => <a className="organizer-admin-row" key={organizer.name} href={`/organizers?name=${encodeURIComponent(organizer.name)}`}><span>{organizer.name}</span><span>{organizer.eventCount} мероприятий</span></a>)}</div> : <p className="notice">Организаторов пока нет.</p>}
+              </section>
             ) : section === "collections" ? (
               <section className="admin-content-list" aria-label="Подборки">
                 <div className="admin-subheading"><h2 className="title-section">Подборки</h2><button className="primary" onClick={() => setCollectionForm({ id: "", title: "", description: "", status: "draft", eventIds: [] })}><Icon name="plus" /> Добавить подборку</button></div>
@@ -687,7 +667,8 @@ export function Admin({
                 .slice()
                 .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
                 .map((e) => (
-                  <article className="admin-item" key={e.id}>
+                  <article className="admin-item admin-event-row" key={e.id}>
+                    <span className="admin-event-mark" aria-hidden="true">{e.coverUrl ? <img src={e.coverUrl} alt="" /> : e.organizer.slice(0, 1)}</span>
                     <div>
                       <h2 className="title-card">{e.title}</h2>
                       <p className="muted">

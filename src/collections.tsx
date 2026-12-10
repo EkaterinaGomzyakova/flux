@@ -20,15 +20,13 @@ export function Collections() {
     {selectedId ? <>
       <a className="collection-back" href="/collections">← Все подборки</a>
       {selected ? <>
-        <p className="muted">{selected.description}</p>
-        <h1 className="title-page">{selected.title}</h1>
+        <h1>{selected.title}</h1>
         <p className="muted">{selected.events.length} мероприятий</p>
         {selected.events.length ? <div className="event-grid editorial-grid collection-events">{selected.events.map((event) => <EventCard key={event.id} event={event} open={setDetail} />)}</div> : <p className="notice">В этой подборке пока нет мероприятий.</p>}
       </> : !loading && <p className="notice">Подборка не найдена.</p>}
     </> : <>
-      <h1 className="title-page">Подборки</h1>
-      <p className="collections-lead">Кураторские подборки мероприятий для вдохновения, развития и новых знакомств.</p>
-      {items.length ? <div className="collections-grid">{items.map((item) => <a className="collection-card" href={`/collections/${encodeURIComponent(item.id)}`} key={item.id}><span className="muted">{item.description || "Подборка мероприятий"}</span><strong className="title-card">{item.title}</strong><span className="muted">{item.events.length} мероприятий</span></a>)}</div> : !loading && <p className="notice">Подборки скоро появятся.</p>}
+      <h1>Подборки</h1>
+      {items.length ? <div className="collections-grid">{items.map((item) => <a className="collection-card" href={`/collections/${encodeURIComponent(item.id)}`} key={item.id}><strong className="title-card">{item.title}</strong><span className="muted">{item.events.length} мероприятий</span></a>)}</div> : !loading && <p className="notice">Подборки скоро появятся.</p>}
     </>}
   </main>{detail && <Detail id={detail} bot="" close={() => setDetail("")} />}</>;
 }

@@ -3,7 +3,7 @@ import { Header } from "./header";
 import { Detail, EventCard, readHash, SearchField } from "./site";
 import { api, EventRecord, organizerHref } from "./shared";
 import { Icon } from "./icons";
-import { FluxLogo } from "./flux-logo";
+import { Footer } from "./footer";
 
 type Organizer = { name: string; eventCount: number };
 type OrganizerPage = { name: string; events: EventRecord[] };
@@ -97,7 +97,7 @@ export function Organizers() {
       <Header />
       <main className="organizers-page">
         <section className="hero">
-          <h1 className="organizer-title title-display">
+          <h1 className="organizer-title">
             {page?.name || requested || "Организаторы"}
           </h1>
         </section>
@@ -188,23 +188,7 @@ export function Organizers() {
           )}
         </section>
       </main>
-      <footer>
-        <div className="footer-logo-art" aria-hidden="true">
-          <FluxLogo />
-        </div>
-        <nav className="footer-nav" aria-label="Навигация в подвале">
-          <a href="/events">Афиша</a>
-          <a href="/events?view=calendar">Календарь</a>
-          <a href="/organizers">Организаторы</a>
-        </nav>
-        <a
-          className="telegram-link"
-          href="https://t.me/flux_meetups"
-          aria-label="Флюкс в Telegram"
-        >
-          <Icon name="telegram" size={22} />
-        </a>
-      </footer>
+      <Footer />
       {detail && (
         <Detail
           key={detail}
