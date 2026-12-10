@@ -479,22 +479,6 @@ export function Admin({
           <h1 className="title-page">
             {proposal ? "Предложить мероприятие" : "Мероприятия"}
           </h1>
-          {signed && !proposal && (
-            <button
-              className="logout-button"
-              onClick={async () => {
-                try {
-                  await api("/api/admin/logout", "POST", {});
-                  window.location.href = "/";
-                } catch (e) {
-                  notify((e as Error).message, true);
-                }
-              }}
-            >
-              <Icon name="log-out" />
-              Выйти
-            </button>
-          )}
         </div>
         {proposal && (
           <p className="notice proposal-notice">

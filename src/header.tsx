@@ -137,6 +137,7 @@ export function Header({
                   window.location.href = "/";
                 }}
               >
+                <Icon name="log-out" size={18} />
                 Выйти
               </button>
             )}
