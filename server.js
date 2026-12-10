@@ -467,6 +467,7 @@ export function createApp({
           path === "/admin" ||
           path === "/profile" ||
           path === "/suggest" ||
+          path === "/settings" ||
           path === "/organizers" ||
           /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path) ||
           /^\/event-placeholders\/[a-zA-Z0-9_.-]+\.png$/.test(path))

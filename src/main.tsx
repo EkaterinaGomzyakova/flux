@@ -10,7 +10,7 @@ createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     {location.pathname === "/suggest" ? (
       <Admin proposal />
-    ) : location.pathname === "/admin" || location.pathname === "/profile" ? (
+    ) : location.pathname === "/admin" || location.pathname === "/profile" || location.pathname === "/settings" ? (
       <Profile />
     ) : location.pathname === "/organizers" ? (
       <Organizers />

@@ -123,7 +123,7 @@ export function Header({
                 }
               }}
             >Профиль</a>
-            {account && <a href="/profile#settings" role="menuitem" onClick={() => setMenuOpen(false)}>Настройки</a>}
+            {account && <a href="/settings" role="menuitem" onClick={() => setMenuOpen(false)}>Настройки</a>}
             {account?.role === "admin" && (
               <a href="/admin" role="menuitem" onClick={() => setMenuOpen(false)}>Админка</a>
             )}

@@ -6,6 +6,7 @@ import { Icon } from "./icons";
 type Account = { id?: string; name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[] };
 const interestIcons = ["palette", "layers", "briefcase", "users", "spark"] as const;
 export function Profile() {
+  const settings = location.pathname === "/settings";
   const [account, setAccount] = useState<Account | null>(null),
     [loading, setLoading] = useState(true),
     [mode, setMode] = useState<"login" | "register">(
@@ -50,8 +51,8 @@ export function Profile() {
       setAccount(
         await api<Account>("/api/profile", "PUT", {
           name: form.get("name"),
-          city: form.get("city"),
-          interests: form.getAll("interests"),
+          city: settings ? (account?.city || "") : form.get("city"),
+          interests: settings ? (account?.interests || []) : form.getAll("interests"),
         }),
       );
       setMessage("Сохранено.");
@@ -69,7 +70,7 @@ export function Profile() {
     <>
       <Header />
       <main className="admin-main">
-        <h1 className="title-page">{account ? "Профиль" : "Вход"}</h1>
+        <h1 className="title-page">{account ? (settings ? "Настройки" : "Профиль") : "Вход"}</h1>
         <p role="status" aria-live="polite">
           {message}
         </p>
@@ -81,13 +82,13 @@ export function Profile() {
             <p className="muted">{account.email}</p>
             {account.id && (
               <>
-              {!account.city && !account.interests?.length && (
+              {!settings && !account.city && !account.interests?.length && (
                 <p className="notice profile-onboarding">
                   Укажите город и интересы по желанию — так рекомендации будут точнее.
                 </p>
               )}
               <form className="form-stack" onSubmit={save}>
-                <label>
+                {settings ? <label>
                   Имя
                   <input
                     name="name"
@@ -96,8 +97,8 @@ export function Profile() {
                     maxLength={80}
                     autoComplete="name"
                   />
-                </label>
-                <label>
+                </label> : <input type="hidden" name="name" value={account.name} />}
+                {!settings && <label>
                   Город
                   <input
                     name="city"
@@ -106,8 +107,8 @@ export function Profile() {
                     autoComplete="address-level2"
                     placeholder="Например, Москва"
                   />
-                </label>
-                <fieldset className="profile-interests">
+                </label>}
+                {!settings && <fieldset className="profile-interests">
                   <legend>Интересы</legend>
                   <p className="muted">Выберите темы, чтобы рекомендации были точнее.</p>
                   <div className="interest-options">
@@ -126,7 +127,7 @@ export function Profile() {
                       </label>
                     ))}
                   </div>
-                </fieldset>
+                </fieldset>}
                 <button disabled={busy}>Сохранить</button>
               </form>
               </>
