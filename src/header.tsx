@@ -15,10 +15,15 @@ export function Header({
 }) {
   const [authOpen, setAuthOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [account, setAccount] = useState<Account | null>(null);
+  const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    api<Account | null>("/api/profile").then(setAccount).catch(() => setAccount(null));
+    api<Account | null>("/api/profile")
+      .then((profile) => {
+        setAccount(profile);
+        if (profile) setAuthOpen(false);
+      })
+      .catch(() => setAccount(null));
   }, []);
   useEffect(() => {
     if (!menuOpen) return;
@@ -94,6 +99,7 @@ export function Header({
           onClick={(event) => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
+            if (account === undefined) return;
             if (account) setMenuOpen((open) => !open);
             else setAuthOpen(true);
           }}
