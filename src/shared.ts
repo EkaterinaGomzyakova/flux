@@ -39,7 +39,16 @@ export const topicIcons = [
   "spark", "layers", "palette", "briefcase", "bookmark", "edit", "users",
   "arrow-up-right", "calendar", "search", "plus", "user", "telegram",
 ] as const;
-export const types = ["Лекция", "Фестиваль", "Митап", "Интенсив", "Выставка"];
+export const types = [
+  "Лекция",
+  "Воркшоп",
+  "Митап",
+  "Конференция",
+  "Выставка",
+  "День открытых дверей",
+  "Фестиваль",
+  "Интенсив",
+];
 export const dateKey = (value: string | Date) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(
     new Date(value),

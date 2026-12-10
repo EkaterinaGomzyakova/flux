@@ -196,19 +196,6 @@ export function Profile() {
               {interestsOpen && <dialog open className="profile-dialog"><button type="button" className="close" onClick={() => setInterestsOpen(false)}><Icon name="x" size={20} /></button><h2 className="title-section">Ваши интересы</h2><form className="form-stack" onSubmit={async (event) => { await save(event); setInterestsOpen(false); }}><input type="hidden" name="name" value={account.name} /><input type="hidden" name="city" value={account.city || ""} /><div className="interest-options">{topics.map((topic, index) => <label className="interest-chip" key={topic}><input type="checkbox" name="interests" value={topic} defaultChecked={account.interests?.includes(topic)} /><span className="interest-chip-content"><Icon name={topicIcons[index]} size={16} />{topic}</span></label>)}</div><button disabled={busy}>Сохранить</button></form></dialog>}
               </>
             )}
-            <button
-              className="profile-logout"
-              onClick={async () => {
-                try {
-                  await api("/api/logout", "POST", {});
-                  window.location.href = "/";
-                } catch (e) {
-                  setMessage((e as Error).message);
-                }
-              }}
-            >
-              Выйти
-            </button>
           </section>
         ) : (
           <section className="profile-panel">

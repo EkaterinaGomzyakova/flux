@@ -244,10 +244,6 @@
   background: var(--color-surface);
   font-weight: var(--font-weight-label);
 }
-.profile-logout {
-  display: block;
-  margin-top: var(--space-7);
-}
 .organizer-title {
   overflow-wrap: anywhere;
 }
