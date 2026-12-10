@@ -17,14 +17,6 @@
   position: relative;
   flex-shrink: 0;
 }
-.header-preferences {
-  display: flex;
-  gap: var(--space-3);
-  margin-left: auto;
-  font-size: var(--text-small);
-}
-.header-preferences a { color: var(--color-muted); text-decoration: none; }
-.header-preferences a:hover { color: var(--color-text); text-decoration: underline; }
 .profile-menu {
   position: absolute;
   z-index: 20;
