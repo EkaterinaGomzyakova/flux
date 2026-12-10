@@ -181,9 +181,9 @@ export function Profile() {
               {message && <p className="profile-save-message" role="status" aria-live="polite">{message}</p>}
               </>}
               {!settings && <section className="profile-bookmarks" aria-labelledby="bookmarks-title">
-                <div className="profile-collection-tabs" role="tablist">
-                  <button type="button" role="tab" aria-selected={collection === "saved"} onClick={() => setCollection("saved")}>Сохранённые</button>
-                  <button type="button" role="tab" aria-selected={collection === "created"} onClick={() => setCollection("created")}>Созданные</button>
+                <div className="profile-tabs" aria-label="Мероприятия профиля">
+                  <button type="button" aria-pressed={collection === "saved"} onClick={() => setCollection("saved")}>Сохранённые · {bookmarkedEvents.length}</button>
+                  <button type="button" aria-pressed={collection === "created"} onClick={() => setCollection("created")}>Созданные · {createdEvents.length}</button>
                 </div>
                 {collection === "saved" && bookmarkedEvents.length ? (
                   <div className="events-grid profile-events-grid">{bookmarkedEvents.map((event) => <EventCard event={event} open={(id) => { window.location.href = `/#event=${encodeURIComponent(id)}`; }} key={event.id} />)}</div>
