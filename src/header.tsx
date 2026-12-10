@@ -93,27 +93,37 @@ export function Header({
           href={account ? "/profile" : "/profile"}
           aria-label={account ? "Меню профиля" : "Войти"}
           title={account ? "Меню профиля" : "Войти"}
-          aria-expanded={account ? menuOpen : undefined}
-          aria-haspopup={account ? "menu" : undefined}
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
           aria-current={location.pathname === "/profile" ? "page" : undefined}
           onClick={(event) => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (account === undefined) return;
-            if (account) setMenuOpen((open) => !open);
-            else setAuthOpen(true);
+            setMenuOpen((open) => !open);
           }}
         >
           <Icon name="user" size={22} />
         </a>
-        {account && menuOpen && (
+        {menuOpen && (
           <div className="profile-menu" role="menu">
-            <div className="profile-menu-user">
+            {account && <div className="profile-menu-user">
               <strong>{account.name}</strong>
               <span>{account.email}</span>
-            </div>
-            <a href="/profile" role="menuitem" onClick={() => setMenuOpen(false)}>Профиль</a>
-            {account.role === "admin" && (
+            </div>}
+            <a
+              href="/profile"
+              role="menuitem"
+              onClick={(event) => {
+                if (!account) {
+                  event.preventDefault();
+                  setMenuOpen(false);
+                  setAuthOpen(true);
+                } else {
+                  setMenuOpen(false);
+                }
+              }}
+            >Профиль</a>
+            {account?.role === "admin" && (
               <a href="/admin" role="menuitem" onClick={() => setMenuOpen(false)}>Админка</a>
             )}
           </div>
