@@ -1,10 +1,9 @@
 import { Header } from "./header";
 import { Admin } from "./admin";
 import { FormEvent, useEffect, useState } from "react";
-import { api, topics } from "./shared";
+import { api, EventRecord, topicIcons, topics } from "./shared";
 import { Icon } from "./icons";
 type Account = { id?: string; name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[] };
-const interestIcons = ["palette", "layers", "briefcase", "users", "spark"] as const;
 export function Profile() {
   const settings = location.pathname === "/settings";
   const [account, setAccount] = useState<Account | null>(null),
@@ -15,7 +14,8 @@ export function Profile() {
         : "login",
     ),
     [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [bookmarkedEvents, setBookmarkedEvents] = useState<EventRecord[]>([]);
   useEffect(() => {
     document.title = "Профиль — Флюкс";
     api<Account | null>("/api/profile")
@@ -23,6 +23,20 @@ export function Profile() {
       .catch((e) => setMessage(e.message))
       .finally(() => setLoading(false));
   }, []);
+  useEffect(() => {
+    if (!account) return;
+    let active = true;
+    const saved = JSON.parse(localStorage.getItem("flux-bookmarks") || "[]");
+    const ids = new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : []);
+    api<EventRecord[]>("/api/events")
+      .then((events) => {
+        if (active) setBookmarkedEvents(events.filter((event) => ids.has(event.id)));
+      })
+      .catch(() => {
+        if (active) setBookmarkedEvents([]);
+      });
+    return () => { active = false; };
+  }, [account]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -121,7 +135,7 @@ export function Profile() {
                           defaultChecked={account.interests?.includes(topic)}
                         />
                         <span className="interest-chip-content">
-                          <Icon name={interestIcons[index % interestIcons.length]} size={16} />
+                          <Icon name={topicIcons[index]} size={16} />
                           {topic}
                         </span>
                       </label>
@@ -130,6 +144,19 @@ export function Profile() {
                 </fieldset>}
                 <button disabled={busy}>Сохранить</button>
               </form>
+              <section className="profile-bookmarks" aria-labelledby="bookmarks-title">
+                <h2 id="bookmarks-title" className="title-section">Сохранённые мероприятия</h2>
+                {bookmarkedEvents.length ? (
+                  <div className="profile-bookmark-list">
+                    {bookmarkedEvents.map((event) => (
+                      <a className="profile-bookmark" href={`/#event=${encodeURIComponent(event.id)}`} key={event.id}>
+                        <strong>{event.title}</strong>
+                        <span className="muted">{event.city} · {event.topic}</span>
+                      </a>
+                    ))}
+                  </div>
+                ) : <p className="muted">Вы ещё не добавили мероприятия в закладки.</p>}
+              </section>
               </>
             )}
             <button

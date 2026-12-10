@@ -126,11 +126,9 @@ export function EventCard({
           <div className="poster">
             <small>{e.organizer}</small>
             <strong className="title-card">{e.title}</strong>
-            <small>{e.topic}</small>
           </div>
         )}
         {e.coverUrl && <h2 className="title-card">{e.title}</h2>}
-        <span className="event-card-tag">{e.topic}</span>
       </button>
       <div className="event-bottom">
         <span>{priceText(e)}</span>

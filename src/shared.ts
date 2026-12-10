@@ -22,21 +22,23 @@ export const organizerHref = (name: string) =>
   `/organizers?name=${encodeURIComponent(name)}`;
 export const topics = [
   "AI",
-  "Предпринимательство",
-  "Архитектура и среда",
+  "UX и продукт",
   "Брендинг и графика",
-  "Типографика",
-  "Фотография",
-  "Мода",
+  "Бизнес",
   "Образование",
   "Искусство",
-  "Геймдизайн",
-  "Промышленный дизайн",
-  "Цифровой дизайн",
-  "UX и продукт",
   "Нетворкинг",
   "Карьера",
+  "Архитектура и среда",
+  "Типографика",
+  "Промышленный дизайн",
+  "Мода",
+  "Геймдизайн",
 ];
+export const topicIcons = [
+  "spark", "layers", "palette", "briefcase", "bookmark", "edit", "users",
+  "arrow-up-right", "calendar", "search", "plus", "user", "telegram",
+] as const;
 export const types = ["Лекция", "Фестиваль", "Митап", "Интенсив", "Выставка"];
 export const dateKey = (value: string | Date) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(
@@ -67,7 +69,10 @@ export async function api<T>(
     headers: data ? { "Content-Type": "application/json" } : {},
     body: data ? JSON.stringify(data) : undefined,
   });
-  const value = await response.json();
+  const contentType = response.headers.get("content-type") || "";
+  const value = contentType.includes("application/json")
+    ? await response.json()
+    : { error: (await response.text()).trim() || "Ошибка сервера" };
   if (!response.ok)
     throw Object.assign(new Error(value.error || "Ошибка запроса"), {
       status: response.status,

@@ -8,26 +8,27 @@ CREATE TABLE IF NOT EXISTS interest_tags (
 );
 INSERT INTO interest_tags (slug, name, position) VALUES
   ('ai', 'AI', 1),
-  ('entrepreneurship', 'Предпринимательство', 2),
-  ('architecture-environment', 'Архитектура и среда', 3),
-  ('branding-graphics', 'Брендинг и графика', 4),
-  ('typography', 'Типографика', 5),
-  ('photography', 'Фотография', 6),
-  ('fashion', 'Мода', 7),
-  ('education', 'Образование', 8),
-  ('art', 'Искусство', 9),
-  ('game-design', 'Геймдизайн', 10),
+  ('ux-product', 'UX и продукт', 2),
+  ('branding-graphics', 'Брендинг и графика', 3),
+  ('business', 'Бизнес', 4),
+  ('education', 'Образование', 5),
+  ('art', 'Искусство', 6),
+  ('networking', 'Нетворкинг', 7),
+  ('career', 'Карьера', 8),
+  ('architecture-environment', 'Архитектура и среда', 9),
+  ('typography', 'Типографика', 10),
   ('industrial-design', 'Промышленный дизайн', 11),
-  ('digital-design', 'Цифровой дизайн', 12),
-  ('ux-product', 'UX и продукт', 13),
-  ('networking', 'Нетворкинг', 14),
-  ('career', 'Карьера', 15)
+  ('fashion', 'Мода', 12),
+  ('game-design', 'Геймдизайн', 13)
 ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, position = EXCLUDED.position;
+DELETE FROM interest_tags WHERE slug IN ('entrepreneurship', 'photography', 'digital-design');
+UPDATE users SET interests = array_remove(array_remove(array_replace(interests, 'Предпринимательство', 'Бизнес'), 'Фотография'), 'Цифровой дизайн');
 UPDATE events SET data = jsonb_set(data, '{topic}', to_jsonb(
   CASE data->>'topic'
     WHEN 'Графический дизайн' THEN 'Брендинг и графика'
     WHEN 'Продуктовый дизайн' THEN 'UX и продукт'
-    WHEN 'Дизайн-индустрия' THEN 'Цифровой дизайн'
+    WHEN 'Дизайн-индустрия' THEN 'UX и продукт'
+    WHEN 'Цифровой дизайн' THEN 'UX и продукт'
     ELSE data->>'topic'
   END
 ))

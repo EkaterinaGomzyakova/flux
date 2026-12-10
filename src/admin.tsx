@@ -1,11 +1,26 @@
 import { Header } from "./header";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { api, dateText, EventRecord, topics, types } from "./shared";
+import { api, dateText, EventRecord, topicIcons, topics, types } from "./shared";
 import { Icon } from "./icons";
 
 type Draft = Partial<EventRecord>;
 type OrganizerSummary = { name: string; eventCount: number };
 type AddressSuggestion = { label: string; value: string };
+function TopicChips({ defaultValue = "" }: { defaultValue?: string }) {
+  return (
+    <fieldset className="topic-chips-field full">
+      <legend>Направление</legend>
+      <div className="topic-chips">
+        {topics.map((topic, index) => (
+          <label className="interest-chip" key={topic}>
+            <input type="radio" name="topic" value={topic} defaultChecked={defaultValue === topic || (!defaultValue && index === 0)} required />
+            <span className="interest-chip-content"><Icon name={topicIcons[index]} size={16} />{topic}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 type ConfirmAction = { kind: "delete" | "reject"; event: EventRecord };
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -566,7 +581,7 @@ export function Admin({
                 </label>
                 {field("city", "Город / Онлайн", true)}
                 {select("format", "Формат", ["Офлайн", "Онлайн"])}
-                {select("topic", "Направление", topics)}
+                <TopicChips defaultValue={editing.topic} />
                 {select("type", "Тип", types)}
                 <label className="full">
                   Адрес
