@@ -1,8 +1,11 @@
 type View = "list" | "calendar";
 import { Icon } from "./icons";
 import { FluxLogo } from "./flux-logo";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthModal } from "./auth-modal";
+import { api } from "./shared";
+
+type Account = { name: string; email: string; role: "user" | "admin" };
 export function Header({
   view,
   onNavigate,
@@ -11,6 +14,25 @@ export function Header({
   onNavigate?: (view: View) => void;
 }) {
   const [authOpen, setAuthOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [account, setAccount] = useState<Account | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    api<Account | null>("/api/profile").then(setAccount).catch(() => setAccount(null));
+  }, []);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => event.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [menuOpen]);
   return (
     <>
     <header>
@@ -60,21 +82,37 @@ export function Header({
           Предложить мероприятие
         </a>
       </nav>
-      <a
-        className="profile-button"
-        href="/profile"
-        aria-label="Профиль"
-        title="Профиль"
-        aria-current={location.pathname === "/profile" ? "page" : undefined}
-        onClick={(event) => {
-          if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      <div className="profile-menu-wrap" ref={menuRef}>
+        <a
+          className="profile-button"
+          href={account ? "/profile" : "/profile"}
+          aria-label={account ? "Меню профиля" : "Войти"}
+          title={account ? "Меню профиля" : "Войти"}
+          aria-expanded={account ? menuOpen : undefined}
+          aria-haspopup={account ? "menu" : undefined}
+          aria-current={location.pathname === "/profile" ? "page" : undefined}
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            setAuthOpen(true);
-          }
-        }}
-      >
-        <Icon name="user" size={22} />
-      </a>
+            if (account) setMenuOpen((open) => !open);
+            else setAuthOpen(true);
+          }}
+        >
+          <Icon name="user" size={22} />
+        </a>
+        {account && menuOpen && (
+          <div className="profile-menu" role="menu">
+            <div className="profile-menu-user">
+              <strong>{account.name}</strong>
+              <span>{account.email}</span>
+            </div>
+            <a href="/profile" role="menuitem" onClick={() => setMenuOpen(false)}>Профиль</a>
+            {account.role === "admin" && (
+              <a href="/admin" role="menuitem" onClick={() => setMenuOpen(false)}>Админка</a>
+            )}
+          </div>
+        )}
+      </div>
     </header>
     <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </>

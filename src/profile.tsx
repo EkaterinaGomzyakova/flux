@@ -27,7 +27,11 @@ export function Profile() {
     setMessage("");
     const data = Object.fromEntries(new FormData(e.currentTarget));
     try {
-      await api(`/api/auth/${mode}`, "POST", data);
+      await api(
+        location.hostname === "localhost" ? "/api/auth/local" : "/api/auth/" + mode,
+        "POST",
+        data,
+      );
       setAccount(await api<Account>("/api/profile"));
     } catch (e) {
       setMessage((e as Error).message);
@@ -52,7 +56,7 @@ export function Profile() {
       setBusy(false);
     }
   }
-  if (account?.role === "admin")
+  if (account?.role === "admin" && location.pathname === "/admin")
     return (
       <Admin
         authorized
@@ -67,9 +71,7 @@ export function Profile() {
     <>
       <Header />
       <main className="admin-main">
-        <h1 className="title-page">
-          {account ? "Профиль" : mode === "register" ? "Регистрация" : "Вход"}
-        </h1>
+        <h1 className="title-page">{account ? "Профиль" : "Вход"}</h1>
         <p role="status" aria-live="polite">
           {message}
         </p>
@@ -79,7 +81,12 @@ export function Profile() {
           <section className="profile-panel">
             <h2 className="profile-name title-section">{account.name}</h2>
             <p className="muted">{account.email}</p>
-            {account.role === "user" && (
+            {account.role === "admin" ? (
+              <p className="notice">
+                У вас есть доступ к админке.{" "}
+                <a href="/admin">Перейти к мероприятиям и организаторам</a>
+              </p>
+            ) : (
               <form className="form-stack" onSubmit={save}>
                 <label>
                   Имя
@@ -112,7 +119,7 @@ export function Profile() {
           </section>
         ) : (
           <section className="profile-panel">
-            <div className="profile-tabs" aria-label="Способ входа">
+            {location.hostname !== "localhost" && <div className="profile-tabs" aria-label="Способ входа">
               {(
                 [
                   ["login", "Вход"],
@@ -131,9 +138,9 @@ export function Profile() {
                   {title}
                 </button>
               ))}
-            </div>
+            </div>}
             <form key={mode} className="form-stack" onSubmit={submit}>
-              {mode === "register" && (
+              {location.hostname !== "localhost" && mode === "register" && (
                 <label>
                   Имя
                   <input
@@ -157,24 +164,29 @@ export function Profile() {
                   inputMode="email"
                 />
               </label>
-              <label>
-                Пароль
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  minLength={mode === "register" ? 16 : undefined}
-                  maxLength={128}
-                  autoComplete={
-                    mode === "register" ? "new-password" : "current-password"
-                  }
-                />
-                {mode === "register" && (
-                  <span className="muted">От 16 символов</span>
-                )}
-              </label>
+              {location.hostname !== "localhost" && (
+                <label>
+                  Пароль
+                  <input
+                    name="password"
+                    type="password"
+                    required
+                    minLength={mode === "register" ? 16 : undefined}
+                    maxLength={128}
+                    autoComplete={
+                      mode === "register" ? "new-password" : "current-password"
+                    }
+                  />
+                  {mode === "register" && (
+                    <span className="muted">От 16 символов</span>
+                  )}
+                </label>
+              )}
+              {location.hostname === "localhost" && (
+                <p className="muted">Для локального входа используйте mail2kat@yandex.ru.</p>
+              )}
               <button className="primary" disabled={busy}>
-                {mode === "register" ? "Создать профиль" : "Войти"}
+                Войти
               </button>
             </form>
           </section>

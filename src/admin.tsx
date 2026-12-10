@@ -4,6 +4,7 @@ import { api, dateText, EventRecord, topics, types } from "./shared";
 import { Icon } from "./icons";
 
 type Draft = Partial<EventRecord>;
+type OrganizerSummary = { name: string; eventCount: number };
 type AddressSuggestion = { label: string; value: string };
 type ConfirmAction = { kind: "delete" | "reject"; event: EventRecord };
 
@@ -296,6 +297,7 @@ export function Admin({
 }: { authorized?: boolean; onLogout?: () => void; proposal?: boolean } = {}) {
   const [signed, setSigned] = useState(authorized),
     [events, setEvents] = useState<EventRecord[]>([]),
+    [organizers, setOrganizers] = useState<OrganizerSummary[]>([]),
     [message, setMessage] = useState(""),
     [error, setError] = useState(false),
     [editing, setEditing] = useState<Draft | null>(null),
@@ -310,7 +312,12 @@ export function Admin({
   };
   async function refresh() {
     try {
-      setEvents(await api<EventRecord[]>("/api/admin/events"));
+      const [nextEvents, nextOrganizers] = await Promise.all([
+        api<EventRecord[]>("/api/admin/events"),
+        api<OrganizerSummary[]>("/api/organizers"),
+      ]);
+      setEvents(nextEvents);
+      setOrganizers(nextOrganizers);
       setSigned(true);
     } catch (e) {
       const err = e as Error & { status?: number };
@@ -499,6 +506,28 @@ export function Admin({
                 Добавить мероприятие
               </button>
             </div>}
+            {!proposal && editing === null && (
+              <section className="admin-dashboard" aria-label="Обзор админки">
+                <div className="admin-stats">
+                  <div><strong>{events.length}</strong><span>Мероприятий</span></div>
+                  <div><strong>{events.filter((event) => event.status === "published").length}</strong><span>Опубликовано</span></div>
+                  <div><strong>{organizers.length}</strong><span>Организаторов</span></div>
+                </div>
+                <div className="admin-subheading">
+                  <h2 className="title-section">Организаторы</h2>
+                  <a href="/organizers">Открыть раздел</a>
+                </div>
+                {organizers.length ? (
+                  <div className="organizer-admin-table" role="table">
+                    {organizers.slice().sort((a, b) => b.eventCount - a.eventCount).map((organizer) => (
+                      <a className="organizer-admin-row" role="row" key={organizer.name} href={`/organizers?name=${encodeURIComponent(organizer.name)}`}>
+                        <span>{organizer.name}</span><span>{organizer.eventCount} {organizer.eventCount === 1 ? "мероприятие" : "мероприятий"}</span>
+                      </a>
+                    ))}
+                  </div>
+                ) : <p className="muted">Организаторов пока нет.</p>}
+              </section>
+            )}
             {editing !== null ? (
               <form
                 key={editing.id || "new"}

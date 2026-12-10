@@ -188,18 +188,14 @@ export function createApp({
         const login = typeof value.email === "string" ? value.email.trim().toLowerCase() : "";
         if (login.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login))
           throw fail(400, "Укажите корректную почту");
-        let account = (await pool.query("SELECT id,login,name FROM users WHERE login=$1", [login])).rows[0];
-        if (!account) {
-          account = (await pool.query(
-            "INSERT INTO users(id,login,name,password_hash) VALUES($1,$2,$3,$4) RETURNING id,login,name",
-            [randomBytes(16).toString("hex"), login, login.split("@")[0].slice(0, 80), await hashPassword(randomBytes(24).toString("hex"))],
-          )).rows[0];
-        }
+        const localEmail = "mail2kat@yandex.ru";
+        if (login !== localEmail)
+          throw fail(403, `Для локального входа используйте ${localEmail}`);
         await revoke();
         const id = randomBytes(32).toString("hex");
-        await pool.query("INSERT INTO user_sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)", [tokenHash(id), account.id, new Date(Date.now() + 8 * 3600000)]);
+        await pool.query("INSERT INTO admin_sessions(token_hash,expires_at) VALUES($1,$2)", [tokenHash(id), new Date(Date.now() + 8 * 3600000)]);
         setCookie(id);
-        return json(200, { id: account.id, email: account.login, name: account.name, role: "user" });
+        return json(200, { email: localEmail, name: "Администратор", role: "admin" });
       }
       if (
         ["/api/auth/login", "/api/auth/register"].includes(path) &&
