@@ -132,7 +132,15 @@
 .organizer-admin-row span:last-child { color: var(--color-muted); font-size: var(--text-small); }
 .organizer-admin-row:hover span:first-child { text-decoration: underline; }
 .profile-panel {
-  max-width: var(--layout-form);
+  max-width: var(--layout-max);
+}
+.profile-panel > .form-stack,
+.profile-panel > .profile-hero,
+.profile-panel > .profile-preference-actions { max-width: var(--layout-form); }
+.profile-events-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-6);
 }
 .profile-bookmarks {
   display: grid;
@@ -279,6 +287,7 @@
   white-space: nowrap;
 }
 @media (max-width: 600px) {
+  .profile-events-grid { grid-template-columns: 1fr; }
   .organizer-list a {
     grid-template-columns: minmax(0, 1fr) var(--space-5);
     gap: var(--space-3);
