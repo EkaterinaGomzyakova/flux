@@ -78,6 +78,10 @@ export function createApp({
         return json(200, {
           botUsername: process.env.TELEGRAM_BOT_USERNAME || "",
         });
+      if (path === "/api/tags" && req.method === "GET") {
+        const tags = (await pool.query("SELECT slug,name FROM interest_tags ORDER BY position")).rows;
+        return json(200, tags);
+      }
       if (path === "/api/address-search" && req.method === "GET") {
         const query = url.searchParams.get("q")?.trim() || "";
         if (query.length < 2) return json(200, []);
@@ -190,8 +194,11 @@ export function createApp({
           throw fail(400, "Укажите имя до 80 символов");
         const city = typeof value.city === "string" ? value.city.trim() : "";
         if (city.length > 120) throw fail(400, "Укажите город до 120 символов");
+        const allowedTags = new Set(
+          (await pool.query("SELECT name FROM interest_tags ORDER BY position")).rows.map((row) => row.name),
+        );
         const interests = Array.isArray(value.interests)
-          ? [...new Set(value.interests.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean))].slice(0, 10)
+          ? [...new Set(value.interests.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => allowedTags.has(item)))].slice(0, 10)
           : [];
         await pool.query("UPDATE users SET name=$2, city=$3, interests=$4 WHERE id=$1", [
           editableMember.id,

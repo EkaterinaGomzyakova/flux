@@ -130,6 +130,7 @@ export function EventCard({
           </div>
         )}
         {e.coverUrl && <h2 className="title-card">{e.title}</h2>}
+        <span className="event-card-tag">{e.topic}</span>
       </button>
       <div className="event-bottom">
         <span>{priceText(e)}</span>

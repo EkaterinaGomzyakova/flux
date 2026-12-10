@@ -121,7 +121,7 @@ export function Profile() {
                           defaultChecked={account.interests?.includes(topic)}
                         />
                         <span className="interest-chip-content">
-                          <Icon name={interestIcons[index]} size={16} />
+                          <Icon name={interestIcons[index % interestIcons.length]} size={16} />
                           {topic}
                         </span>
                       </label>
