@@ -2,7 +2,9 @@ import { Header } from "./header";
 import { Admin } from "./admin";
 import { FormEvent, useEffect, useState } from "react";
 import { api, topics } from "./shared";
+import { Icon } from "./icons";
 type Account = { id?: string; name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[] };
+const interestIcons = ["palette", "layers", "briefcase", "users", "spark"] as const;
 export function Profile() {
   const [account, setAccount] = useState<Account | null>(null),
     [loading, setLoading] = useState(true),
@@ -96,7 +98,7 @@ export function Profile() {
                   />
                 </label>
                 <label>
-                  Город <span className="muted">необязательно</span>
+                  Город
                   <input
                     name="city"
                     defaultValue={account.city || ""}
@@ -106,18 +108,21 @@ export function Profile() {
                   />
                 </label>
                 <fieldset className="profile-interests">
-                  <legend>Интересы <span className="muted">необязательно</span></legend>
+                  <legend>Интересы</legend>
                   <p className="muted">Выберите темы, чтобы рекомендации были точнее.</p>
                   <div className="interest-options">
-                    {topics.map((topic) => (
-                      <label key={topic}>
+                    {topics.map((topic, index) => (
+                      <label className="interest-chip" key={topic}>
                         <input
                           type="checkbox"
                           name="interests"
                           value={topic}
                           defaultChecked={account.interests?.includes(topic)}
                         />
-                        {topic}
+                        <span className="interest-chip-content">
+                          <Icon name={interestIcons[index]} size={16} />
+                          {topic}
+                        </span>
                       </label>
                     ))}
                   </div>

@@ -140,17 +140,41 @@
 }
 .profile-interests p { margin: 0; }
 .interest-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2) var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
-.interest-options label {
+.interest-chip {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+.interest-chip input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.interest-chip-content {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border);
+  color: var(--color-muted);
   font-size: var(--text-small);
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
-.interest-options input { width: auto; }
+.interest-chip:hover .interest-chip-content,
+.interest-chip input:focus-visible + .interest-chip-content {
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+.interest-chip input:checked + .interest-chip-content {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-background);
+}
 .profile-tabs {
   display: flex;
   flex-wrap: wrap;

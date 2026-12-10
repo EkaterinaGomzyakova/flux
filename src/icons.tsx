@@ -9,7 +9,12 @@ type IconName =
   | "trash"
   | "calendar"
   | "telegram"
-  | "search";
+  | "search"
+  | "palette"
+  | "layers"
+  | "briefcase"
+  | "users"
+  | "spark";
 
 export function Icon({
   name,
@@ -97,6 +102,42 @@ export function Icon({
       <svg {...common}>
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="m16 16 5 5" />
+      </svg>
+    );
+  if (name === "palette")
+    return (
+      <svg {...common}>
+        <path d="M12 3a9 9 0 0 0 0 18h1.5a2 2 0 0 0 0-4H12a2 2 0 0 1 0-4h3a6 6 0 0 0 0-10H12Z" />
+        <circle cx="7.5" cy="10" r=".75" fill="currentColor" stroke="none" />
+        <circle cx="10" cy="7" r=".75" fill="currentColor" stroke="none" />
+        <circle cx="14" cy="7" r=".75" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  if (name === "layers")
+    return (
+      <svg {...common}>
+        <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+        <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
+      </svg>
+    );
+  if (name === "briefcase")
+    return (
+      <svg {...common}>
+        <rect x="3" y="7" width="18" height="13" rx="1" />
+        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" />
+      </svg>
+    );
+  if (name === "users")
+    return (
+      <svg {...common}>
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 20v-1a5 5 0 0 0-2.5-4.3" />
+      </svg>
+    );
+  if (name === "spark")
+    return (
+      <svg {...common}>
+        <path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3ZM19 16l.6 2.4L22 19l-2.4.6L19 22l-.6-2.4L16 19l2.4-.6L19 16Z" />
       </svg>
     );
   return (

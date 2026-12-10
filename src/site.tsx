@@ -14,6 +14,7 @@ import {
 import { Icon } from "./icons";
 import { FluxLogo } from "./flux-logo";
 type View = "list" | "calendar";
+type UserPreferences = { city?: string; interests?: string[] };
 const names: Record<View, string> = {
   list: "Афиша",
   calendar: "Календарь",
@@ -280,6 +281,7 @@ export function Afisha() {
       ) as Filters,
   );
   const [events, setEvents] = useState<EventRecord[]>([]),
+    [preferences, setPreferences] = useState<UserPreferences | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [retry, setRetry] = useState(0),
@@ -306,6 +308,11 @@ export function Afisha() {
       active = false;
     };
   }, [retry]);
+  useEffect(() => {
+    api<UserPreferences | null>("/api/profile")
+      .then(setPreferences)
+      .catch(() => setPreferences(null));
+  }, []);
   useEffect(() => {
     api<{ botUsername: string }>("/api/config")
       .then((c) =>
@@ -360,6 +367,18 @@ export function Afisha() {
         dateKey(e.startsAt) <= `${month}-${days}` &&
         dateKey(e.endsAt) >= `${month}-01`,
     );
+  if (view === "list" && (preferences?.city || preferences?.interests?.length)) {
+    const preferredCity = preferences.city?.trim().toLocaleLowerCase("ru");
+    const preferredTopics = new Set(
+      (preferences.interests || []).map((topic) => topic.toLocaleLowerCase("ru")),
+    );
+    const score = (event: EventRecord) =>
+      (preferredCity && event.city.toLocaleLowerCase("ru") === preferredCity ? 2 : 0) +
+      (preferredTopics.has(event.topic.toLocaleLowerCase("ru")) ? 2 : 0);
+    shown = shown.slice().sort((a, b) =>
+      score(b) - score(a) || a.startsAt.localeCompare(b.startsAt),
+    );
+  }
   const cities = [
     ...new Set([
       ...events.map((e) => e.city),
