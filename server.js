@@ -78,6 +78,11 @@ export function createApp({
         return json(200, {
           botUsername: process.env.TELEGRAM_BOT_USERNAME || "",
         });
+      if (path === "/api/collections" && req.method === "GET") {
+        const rows = (await pool.query("SELECT id,data FROM admin_collections WHERE data->>'status'='published' ORDER BY created_at DESC")).rows;
+        const allEvents = await store.all();
+        return json(200, rows.map((row) => ({ id: row.id, ...row.data, events: (row.data.eventIds || []).map((id) => allEvents.find((event) => event.id === id)).filter(Boolean) })));
+      }
       if (path === "/api/tags" && req.method === "GET") {
         const tags = (await pool.query("SELECT slug,name FROM interest_tags ORDER BY position")).rows;
         return json(200, tags);
@@ -549,6 +554,7 @@ export function createApp({
           path === "/admin" ||
           path === "/profile" ||
           path === "/suggest" ||
+          path === "/collections" ||
           path === "/settings" ||
           path === "/organizers" ||
           /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path) ||

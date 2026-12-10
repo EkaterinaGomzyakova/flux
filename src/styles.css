@@ -1270,6 +1270,14 @@ dialog::backdrop {
   margin-bottom: var(--space-3);
 }
 .admin-section-tabs { margin: var(--space-6) 0; }
+.collections-main { max-width: 1100px; margin: 0 auto; padding: var(--space-12) var(--page-gutter); }
+.collections-lead { max-width: 620px; color: var(--color-muted); margin: calc(var(--space-4) * -1) 0 var(--space-8); }
+.collections-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); }
+.collection-card { min-height:220px; padding:var(--space-5); display:flex; flex-direction:column; justify-content:space-between; color:var(--color-text); text-decoration:none; border-radius:var(--radius-card); }
+.collection-card:hover { transform:translateY(-2px); }
+.collection-card span { font-size:var(--text-small); }
+.collection-card strong { font-size:var(--text-h2); line-height:1.05; }
+@media (max-width:600px) { .collections-grid { grid-template-columns:1fr; } }
 .admin-section-tabs button { border: 0; background: transparent; color: var(--color-muted); cursor: pointer; padding: var(--space-3) 0; margin-right: var(--space-6); font: inherit; }
 .admin-section-tabs button.is-active { color: var(--color-ink); border-bottom: 2px solid currentColor; }
 .admin-content-list { margin-top: var(--space-6); }

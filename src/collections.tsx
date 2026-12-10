@@ -1,0 +1,10 @@
+import { useEffect, useState } from "react";
+import { Header } from "./header";
+import { EventRecord } from "./shared";
+type Collection = { id: string; title: string; description?: string; events: EventRecord[] };
+const colors = ["#d4ff35", "#c6b5f3", "#ffb38a", "#dededb"];
+export function Collections() {
+  const [items, setItems] = useState<Collection[]>([]);
+  useEffect(() => { fetch("/api/collections").then((response) => response.json()).then(setItems).catch(() => setItems([])); }, []);
+  return <><Header /><main className="collections-main"><h1 className="title-page">Подборки</h1><p className="collections-lead">Кураторские подборки мероприятий для вдохновения, развития и новых знакомств.</p>{items.length ? <div className="collections-grid">{items.map((item, index) => <a className="collection-card" style={{ background: colors[index % colors.length] }} href={`/?collection=${encodeURIComponent(item.id)}`} key={item.id}><span>{item.description || "Подборка мероприятий"}</span><strong>{item.title}</strong></a>)}</div> : <p className="notice">Подборки скоро появятся.</p>}</main></>;
+}

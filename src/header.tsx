@@ -86,6 +86,7 @@ export function Header({
         >
           Организаторы
         </a>
+        <a href="/collections" aria-current={location.pathname === "/collections" ? "page" : undefined}>Подборки</a>
         <a className="suggest-event-link" href="/suggest">
           Предложить мероприятие
         </a>
