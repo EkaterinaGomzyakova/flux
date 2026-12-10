@@ -3,6 +3,7 @@ import { Admin } from "./admin";
 import { FormEvent, useEffect, useState } from "react";
 import { api, EventRecord, topicIcons, topics } from "./shared";
 import { Icon } from "./icons";
+import { EventCard } from "./site";
 type Account = { id?: string; name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[]; avatarUrl?: string };
 export function Profile() {
   const settings = location.pathname === "/settings";
@@ -185,16 +186,9 @@ export function Profile() {
                   <button type="button" role="tab" aria-selected={collection === "created"} onClick={() => setCollection("created")}>Созданные</button>
                 </div>
                 {collection === "saved" && bookmarkedEvents.length ? (
-                  <div className="profile-bookmark-list">
-                    {bookmarkedEvents.map((event) => (
-                      <a className="profile-bookmark" href={`/#event=${encodeURIComponent(event.id)}`} key={event.id}>
-                        <strong>{event.title}</strong>
-                        <span className="muted">{event.city} · {event.topic}</span>
-                      </a>
-                    ))}
-                  </div>
+                  <div className="events-grid profile-events-grid">{bookmarkedEvents.map((event) => <EventCard event={event} open={(id) => { window.location.href = `/#event=${encodeURIComponent(id)}`; }} key={event.id} />)}</div>
                 ) : collection === "created" && createdEvents.length ? (
-                  <div className="profile-bookmark-list">{createdEvents.map((event) => <a className="profile-bookmark" href={`/#event=${encodeURIComponent(event.id)}`} key={event.id}><strong>{event.title}</strong><span className="muted">{event.city} · {event.topic}</span></a>)}</div>
+                  <div className="events-grid profile-events-grid">{createdEvents.map((event) => <EventCard event={event} open={(id) => { window.location.href = `/#event=${encodeURIComponent(id)}`; }} key={event.id} />)}</div>
                 ) : <p className="profile-empty">{collection === "saved" ? <>Сохраняйте понравившиеся мероприятия, чтобы быстро вернуться к ним.<br /><a href="/">Перейти к мероприятиям →</a></> : <>Создайте своё мероприятие — оно появится здесь.<br /><a href="/suggest">Предложить мероприятие →</a></>}</p>}
               </section>
               }
