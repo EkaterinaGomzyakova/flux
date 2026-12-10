@@ -21,7 +21,7 @@ export interface EventRecord {
 export const organizerHref = (name: string) =>
   `/organizers?name=${encodeURIComponent(name)}`;
 export const topics = [
-  "AI",
+  "ИИ",
   "UX и продукт",
   "Брендинг и графика",
   "Бизнес",
@@ -42,7 +42,7 @@ export const topicIcons = [
 export const types = [
   "Лекция",
   "Воркшоп",
-  "Митап",
+  "Встреча",
   "Конференция",
   "Выставка",
   "День открытых дверей",
