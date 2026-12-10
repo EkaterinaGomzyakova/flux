@@ -86,6 +86,7 @@ export function createApp({
         const query = url.searchParams.get("q")?.trim() || "";
         if (query.length < 2) return json(200, []);
         try {
+          const cityOnly = url.searchParams.get("cityOnly") === "1";
           const response = await fetch(
             `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=8&lang=ru`,
             { signal: AbortSignal.timeout(5000) },
@@ -96,7 +97,9 @@ export function createApp({
           const suggestions = (data.features || [])
             .map((feature) => {
               const properties = feature.properties || {};
-              const parts = [
+              const parts = cityOnly ? [
+                properties.city || properties.town || properties.village,
+              ] : [
                 properties.name,
                 properties.street && properties.housenumber
                   ? `${properties.street}, ${properties.housenumber}`

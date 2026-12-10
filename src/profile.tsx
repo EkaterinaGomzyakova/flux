@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { api, EventRecord, topicIcons, topics } from "./shared";
 import { Icon } from "./icons";
 import { EventCard } from "./site";
+import { AddressAutocomplete } from "./admin";
 type Account = { id?: string; name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[]; avatarUrl?: string };
 export function Profile() {
   const settings = location.pathname === "/settings";
@@ -192,7 +193,7 @@ export function Profile() {
                 ) : <p className="profile-empty">{collection === "saved" ? <>Сохраняйте понравившиеся мероприятия, чтобы быстро вернуться к ним.<br /><a href="/">Перейти к мероприятиям →</a></> : <>Создайте своё мероприятие — оно появится здесь.<br /><a href="/suggest">Предложить мероприятие →</a></>}</p>}
               </section>
               }
-              {cityOpen && <dialog open className="profile-dialog"><button type="button" className="close" onClick={() => setCityOpen(false)}><Icon name="x" size={20} /></button><h2 className="title-section">Ваш город</h2><form className="form-stack" onSubmit={async (event) => { await save(event); setCityOpen(false); }}><input type="hidden" name="name" value={account.name} /><input name="city" defaultValue={account.city || ""} placeholder="Например, Москва" autoFocus />{(account.interests || []).map((interest) => <input type="hidden" name="interests" value={interest} key={interest} />)}<button disabled={busy}>Сохранить</button></form></dialog>}
+              {cityOpen && <dialog open className="profile-dialog"><button type="button" className="close" onClick={() => setCityOpen(false)}><Icon name="x" size={20} /></button><h2 className="title-section">Ваш город</h2><form className="form-stack" onSubmit={async (event) => { await save(event); setCityOpen(false); }}><input type="hidden" name="name" value={account.name} /><AddressAutocomplete name="city" value={account.city || ""} cityOnly />{(account.interests || []).map((interest) => <input type="hidden" name="interests" value={interest} key={interest} />)}<button disabled={busy}>Сохранить</button></form></dialog>}
               {interestsOpen && <dialog open className="profile-dialog"><button type="button" className="close" onClick={() => setInterestsOpen(false)}><Icon name="x" size={20} /></button><h2 className="title-section">Ваши интересы</h2><form className="form-stack" onSubmit={async (event) => { await save(event); setInterestsOpen(false); }}><input type="hidden" name="name" value={account.name} /><input type="hidden" name="city" value={account.city || ""} /><div className="interest-options">{topics.map((topic, index) => <label className="interest-chip" key={topic}><input type="checkbox" name="interests" value={topic} defaultChecked={account.interests?.includes(topic)} /><span className="interest-chip-content"><Icon name={topicIcons[index]} size={16} />{topic}</span></label>)}</div><button disabled={busy}>Сохранить</button></form></dialog>}
               </>
             )}

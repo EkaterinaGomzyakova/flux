@@ -205,7 +205,7 @@ function DateTimePicker({
   );
 }
 
-function AddressAutocomplete({ value = "" }: { value?: string }) {
+export function AddressAutocomplete({ value = "", name = "address", cityOnly = false }: { value?: string; name?: string; cityOnly?: boolean }) {
   const [query, setQuery] = useState(value);
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [active, setActive] = useState(-1);
@@ -224,7 +224,7 @@ function AddressAutocomplete({ value = "" }: { value?: string }) {
     const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
-        const response = await fetch(`/api/address-search?q=${encodeURIComponent(text)}`, {
+        const response = await fetch(`/api/address-search?q=${encodeURIComponent(text)}${cityOnly ? "&cityOnly=1" : ""}`, {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error("Не удалось загрузить подсказки");
@@ -250,7 +250,7 @@ function AddressAutocomplete({ value = "" }: { value?: string }) {
   return (
     <div className="address-autocomplete">
       <input
-        name="address"
+        name={name}
         value={query}
         maxLength={300}
         autoComplete="off"
