@@ -5,6 +5,8 @@ import { Icon } from "./icons";
 
 type Draft = Partial<EventRecord>;
 type OrganizerSummary = { name: string; eventCount: number };
+type AdminCollection = { id: string; title: string; description?: string; status: string; eventIds?: string[] };
+type Submission = Omit<EventRecord, "status"> & { id: string; status: "pending" | "approved" | "rejected"; createdAt?: string };
 type AddressSuggestion = { label: string; value: string };
 function TopicChips({ defaultValue = "" }: { defaultValue?: string }) {
   return (
@@ -312,6 +314,10 @@ export function Admin({
   const [signed, setSigned] = useState(authorized),
     [events, setEvents] = useState<EventRecord[]>([]),
     [organizers, setOrganizers] = useState<OrganizerSummary[]>([]),
+    [collections, setCollections] = useState<AdminCollection[]>([]),
+    [submissions, setSubmissions] = useState<Submission[]>([]),
+    [section, setSection] = useState<"events" | "collections" | "submissions">("events"),
+    [collectionForm, setCollectionForm] = useState<AdminCollection | null>(null),
     [message, setMessage] = useState(""),
     [error, setError] = useState(false),
     [editing, setEditing] = useState<Draft | null>(null),
@@ -326,12 +332,16 @@ export function Admin({
   };
   async function refresh() {
     try {
-      const [nextEvents, nextOrganizers] = await Promise.all([
+      const [nextEvents, nextOrganizers, nextCollections, nextSubmissions] = await Promise.all([
         api<EventRecord[]>("/api/admin/events"),
         api<OrganizerSummary[]>("/api/organizers"),
+        api<AdminCollection[]>("/api/admin/collections"),
+        api<Submission[]>("/api/admin/submissions"),
       ]);
       setEvents(nextEvents);
       setOrganizers(nextOrganizers);
+      setCollections(nextCollections);
+      setSubmissions(nextSubmissions);
       setSigned(true);
     } catch (e) {
       const err = e as Error & { status?: number };
@@ -503,6 +513,13 @@ export function Admin({
               </button>
             </div>}
             {!proposal && editing === null && (
+              <div className="profile-tabs admin-section-tabs" role="tablist" aria-label="Разделы админки">
+                {([["events", "Мероприятия"], ["collections", "Подборки"], ["submissions", "Заявки"]] as const).map(([key, label]) => (
+                  <button key={key} role="tab" aria-selected={section === key} className={section === key ? "is-active" : ""} onClick={() => setSection(key)}>{label}{key === "submissions" && submissions.filter((item) => item.status === "pending").length ? ` · ${submissions.filter((item) => item.status === "pending").length}` : ""}</button>
+                ))}
+              </div>
+            )}
+            {!proposal && editing === null && section === "events" && (
               <section className="admin-dashboard" aria-label="Обзор админки">
                 <div className="admin-stats">
                   <div><strong>{events.length}</strong><span>Мероприятий</span></div>
@@ -654,6 +671,17 @@ export function Admin({
                   </button>
                 </div>
               </form>
+            ) : section === "collections" ? (
+              <section className="admin-content-list" aria-label="Подборки">
+                <div className="admin-subheading"><h2 className="title-section">Подборки</h2><button className="primary" onClick={() => setCollectionForm({ id: "", title: "", description: "", status: "draft", eventIds: [] })}><Icon name="plus" /> Добавить подборку</button></div>
+                {collectionForm && <form className="admin-inline-form" onSubmit={async (event) => { event.preventDefault(); const data = Object.fromEntries(new FormData(event.currentTarget)); try { await api(collectionForm.id ? `/api/admin/collections/${collectionForm.id}` : "/api/admin/collections", collectionForm.id ? "PUT" : "POST", { title: data.title, description: data.description, status: data.status, eventIds: [] }); setCollectionForm(null); await refresh(); notify("Подборка сохранена."); } catch (error) { notify((error as Error).message, true); } }}><label>Название<input name="title" required defaultValue={collectionForm.title} /></label><label>Описание<textarea name="description" defaultValue={collectionForm.description} /></label><label>Статус<select name="status" defaultValue={collectionForm.status}><option value="draft">Черновик</option><option value="published">Опубликовано</option></select></label><div className="actions"><button className="primary">Сохранить</button><button type="button" onClick={() => setCollectionForm(null)}>Отмена</button></div></form>}
+                {collections.length ? collections.map((item) => <article className="admin-item" key={item.id}><div><h2 className="title-card">{item.title}</h2><p className="muted">{item.status === "published" ? "Опубликовано" : "Черновик"} · {item.eventIds?.length || 0} мероприятий</p>{item.description && <p>{item.description}</p>}</div><div className="actions"><button onClick={() => setCollectionForm(item)}>Изменить</button><button className="danger-action" onClick={async () => { await api(`/api/admin/collections/${item.id}`, "DELETE"); await refresh(); }}>Удалить</button></div></article>) : <p className="notice">Подборок пока нет. Создайте первую подборку.</p>}
+              </section>
+            ) : section === "submissions" ? (
+              <section className="admin-content-list" aria-label="Заявки">
+                <h2 className="title-section">Заявки на публикацию</h2>
+                {submissions.length ? submissions.map((item) => <article className="admin-item" key={item.id}><div><h2 className="title-card">{item.title}</h2><p className="muted">{item.organizer || "Без организатора"} · {item.city || "Онлайн"} · {item.status === "pending" ? "На проверке" : item.status === "approved" ? "Одобрено" : "Отклонено"}</p><p>{item.description}</p></div><div className="actions">{item.status === "pending" && <><button className="primary" onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "PATCH", { status: "approved" }); await refresh(); notify("Заявка одобрена, мероприятие опубликовано."); }}>Опубликовать</button><button onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "PATCH", { status: "rejected" }); await refresh(); }}>Отклонить</button></>}<button className="danger-action" onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "DELETE"); await refresh(); }}>Удалить</button></div></article>) : <p className="notice">Новых заявок пока нет.</p>}
+              </section>
             ) : events.length ? (
               events
                 .slice()

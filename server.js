@@ -373,8 +373,9 @@ export function createApp({
         } catch (error) {
           throw fail(400, error.message);
         }
-        await store.insert(event);
-        return json(201, { ok: true });
+        const id = randomBytes(12).toString("hex");
+        await pool.query("INSERT INTO event_submissions(id,data) VALUES($1,$2)", [id, event]);
+        return json(201, { ok: true, id });
       }
       if (path.startsWith("/api/admin")) {
         const session =
@@ -424,6 +425,55 @@ export function createApp({
         }
         if (path === "/api/admin/events" && req.method === "GET")
           return json(200, await store.all());
+        if (path === "/api/admin/collections" && req.method === "GET") {
+          const rows = (await pool.query("SELECT id,data,created_at FROM admin_collections ORDER BY created_at DESC")).rows;
+          return json(200, rows.map((row) => ({ id: row.id, ...row.data, createdAt: row.created_at })));
+        }
+        if (path === "/api/admin/collections" && req.method === "POST") {
+          const input = await body();
+          if (typeof input.title !== "string" || !input.title.trim()) throw fail(400, "Укажите название подборки");
+          const id = randomBytes(12).toString("hex");
+          const data = { title: input.title.trim(), description: String(input.description || "").trim(), status: input.status === "published" ? "published" : "draft", eventIds: Array.isArray(input.eventIds) ? input.eventIds.filter((value) => typeof value === "string") : [] };
+          await pool.query("INSERT INTO admin_collections(id,data) VALUES($1,$2)", [id, data]);
+          return json(201, { id, ...data });
+        }
+        const collectionMatch = path.match(/^\/api\/admin\/collections\/([a-zA-Z0-9-]+)$/);
+        if (collectionMatch && ["PUT", "DELETE"].includes(req.method)) {
+          if (req.method === "DELETE") {
+            const result = await pool.query("DELETE FROM admin_collections WHERE id=$1", [collectionMatch[1]]);
+            if (!result.rowCount) throw fail(404, "Подборка не найдена");
+            return json(200, { ok: true });
+          }
+          const input = await body();
+          const data = { title: String(input.title || "").trim(), description: String(input.description || "").trim(), status: input.status === "published" ? "published" : "draft", eventIds: Array.isArray(input.eventIds) ? input.eventIds.filter((value) => typeof value === "string") : [] };
+          if (!data.title) throw fail(400, "Укажите название подборки");
+          const result = await pool.query("UPDATE admin_collections SET data=$2 WHERE id=$1", [collectionMatch[1], data]);
+          if (!result.rowCount) throw fail(404, "Подборка не найдена");
+          return json(200, { id: collectionMatch[1], ...data });
+        }
+        if (path === "/api/admin/submissions" && req.method === "GET") {
+          const rows = (await pool.query("SELECT id,data,status,created_at FROM event_submissions ORDER BY created_at DESC")).rows;
+          return json(200, rows.map((row) => ({ id: row.id, ...row.data, status: row.status, createdAt: row.created_at })));
+        }
+        const submissionMatch = path.match(/^\/api\/admin\/submissions\/([a-zA-Z0-9-]+)$/);
+        if (submissionMatch && req.method === "PATCH") {
+          const input = await body();
+          const status = ["pending", "approved", "rejected"].includes(input.status) ? input.status : null;
+          if (!status) throw fail(400, "Недопустимый статус заявки");
+          const result = await pool.query("UPDATE event_submissions SET status=$2 WHERE id=$1 RETURNING id,data,status", [submissionMatch[1], status]);
+          if (!result.rowCount) throw fail(404, "Заявка не найдена");
+          if (status === "approved") {
+            const row = result.rows[0];
+            const event = { ...row.data, id: randomBytes(12).toString("hex"), status: "published", createdBy: editableMember.id };
+            await store.insert(event);
+          }
+          return json(200, { ok: true });
+        }
+        if (submissionMatch && req.method === "DELETE") {
+          const result = await pool.query("DELETE FROM event_submissions WHERE id=$1", [submissionMatch[1]]);
+          if (!result.rowCount) throw fail(404, "Заявка не найдена");
+          return json(200, { ok: true });
+        }
         const match = path.match(/^\/api\/admin\/events\/([a-zA-Z0-9-]+)$/);
         if (
           (path === "/api/admin/events" && req.method === "POST") ||
