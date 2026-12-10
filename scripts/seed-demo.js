@@ -206,11 +206,20 @@ try {
       address: "Онлайн",
       registrationUrl: "https://labateatr.ru/",
     },
+    { title: "Практика типографики: открытый воркшоп", organizer: "Флюкс", startsAt: "2027-02-06T12:00:00+03:00", endsAt: "2027-02-06T15:00:00+03:00", type: "Воркшоп", topic: "Типографика", description: "Практическая встреча о композиции и выразительности шрифта. Участники соберут афишу и обсудят решения с коллегами." },
+    { title: "Дизайн среды: городские маршруты", organizer: "Флюкс", startsAt: "2027-02-13T13:00:00+03:00", endsAt: "2027-02-13T16:00:00+03:00", type: "Воркшоп", topic: "Архитектура и среда", description: "Прогулка и обсуждение городской навигации, общественных пространств и опыта человека в городе." },
+    { title: "AI в работе дизайнера: открытый разбор", organizer: "Флюкс", startsAt: "2027-02-18T19:00:00+03:00", endsAt: "2027-02-18T21:00:00+03:00", city: "Онлайн", format: "Онлайн", type: "Лекция", topic: "AI", description: "Разбор практических сценариев применения AI в исследованиях, прототипировании и визуальной работе." },
+    { title: "Искусство и дизайн: выставочный маршрут", organizer: "Флюкс", startsAt: "2027-03-06T14:00:00+03:00", endsAt: "2027-03-06T17:00:00+03:00", type: "Выставка", topic: "Искусство", description: "Маршрут по выставочным проектам с разговором о визуальном языке, экспозиции и кураторских решениях." },
+    { title: "Промышленный дизайн: предмет и материал", organizer: "Флюкс", startsAt: "2027-03-13T14:00:00+03:00", endsAt: "2027-03-13T17:00:00+03:00", type: "Выставка", topic: "Промышленный дизайн", description: "Знакомство с предметными проектами и материалами через экспозицию и открытое обсуждение." },
+    { title: "Карьера в дизайне: портфолио и возможности", organizer: "Флюкс", startsAt: "2027-03-19T19:00:00+03:00", endsAt: "2027-03-19T21:00:00+03:00", city: "Онлайн", format: "Онлайн", type: "Лекция", topic: "Карьера", description: "Открытая встреча о портфолио, поиске проектов и профессиональном развитии дизайнера." },
+    { title: "Геймдизайн: миры и механики", organizer: "Флюкс", startsAt: "2027-04-10T12:00:00+03:00", endsAt: "2027-04-10T15:00:00+03:00", type: "Воркшоп", topic: "Геймдизайн", description: "Участники исследуют игровые механики и создадут небольшой прототип для совместного обсуждения." },
+    { title: "Брендинг для культурных проектов", organizer: "Флюкс", startsAt: "2027-04-24T13:00:00+03:00", endsAt: "2027-04-24T16:00:00+03:00", type: "Воркшоп", topic: "Брендинг и графика", description: "Практический воркшоп о визуальной идентичности культурных инициатив и работе с их аудиторией." },
   ];
   let added = 0;
   for (const [i, entry] of entries.entries()) {
     const id = `event-${i + 1}`;
-    const event = validateEvent({ ...base, ...entry }, id);
+    const topic = { "Дизайн-индустрия": "UX и продукт", "Графический дизайн": "Брендинг и графика", "Продуктовый дизайн": "UX и продукт" }[entry.topic] || entry.topic;
+    const event = validateEvent({ ...base, ...entry, topic }, id);
     if (existingEvents.has(id)) {
       await store.update(event);
       added += 1;
@@ -218,6 +227,15 @@ try {
     }
     await store.insert(event);
     added += 1;
+  }
+  const collectionEvents = {
+    "collection-weekend-design": ["event-3", "event-15", "event-16", "event-20", "event-21"],
+    "collection-learn-free": ["event-6", "event-8", "event-9", "event-17", "event-19", "event-20"],
+    "collection-design-offscreen": ["event-2", "event-5", "event-12", "event-18", "event-19"],
+    "collection-open-calls": ["event-1", "event-10", "event-14", "event-20"],
+  };
+  for (const [id, eventIds] of Object.entries(collectionEvents)) {
+    await client.query("UPDATE admin_collections SET data=jsonb_set(data, '{eventIds}', $2::jsonb) WHERE id=$1 AND data->'eventIds'='[]'::jsonb", [id, JSON.stringify(eventIds)]);
   }
   await client.query("COMMIT");
   console.log(`Добавлено ${added} событий.`);

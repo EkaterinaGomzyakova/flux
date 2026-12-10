@@ -555,6 +555,7 @@ export function createApp({
           path === "/profile" ||
           path === "/suggest" ||
           path === "/collections" ||
+          /^\/collections\/[a-zA-Z0-9-]+$/.test(path) ||
           path === "/settings" ||
           path === "/organizers" ||
           /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path) ||

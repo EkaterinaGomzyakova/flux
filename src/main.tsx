@@ -9,7 +9,7 @@ import "./design-system.css";
 import "./styles.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {location.pathname === "/collections" ? <Collections /> : location.pathname === "/suggest" ? (
+    {location.pathname.startsWith("/collections") ? <Collections /> : location.pathname === "/suggest" ? (
       <Admin proposal />
     ) : location.pathname === "/admin" || location.pathname === "/profile" || location.pathname === "/settings" ? (
       <Profile />
