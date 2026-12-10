@@ -58,14 +58,7 @@ export function Profile() {
   }
   if (account?.role === "admin" && location.pathname === "/admin")
     return (
-      <Admin
-        authorized
-        onLogout={() => {
-          setAccount(null);
-          setMode("login");
-          setMessage("");
-        }}
-      />
+      <Admin authorized />
     );
   return (
     <>
@@ -81,12 +74,7 @@ export function Profile() {
           <section className="profile-panel">
             <h2 className="profile-name title-section">{account.name}</h2>
             <p className="muted">{account.email}</p>
-            {account.role === "admin" ? (
-              <p className="notice">
-                У вас есть доступ к админке.{" "}
-                <a href="/admin">Перейти к мероприятиям и организаторам</a>
-              </p>
-            ) : (
+            {account.role === "admin" ? null : (
               <form className="form-stack" onSubmit={save}>
                 <label>
                   Имя
@@ -181,9 +169,6 @@ export function Profile() {
                     <span className="muted">От 16 символов</span>
                   )}
                 </label>
-              )}
-              {location.hostname === "localhost" && (
-                <p className="muted">Для локального входа используйте mail2kat@yandex.ru.</p>
               )}
               <button className="primary" disabled={busy}>
                 Войти

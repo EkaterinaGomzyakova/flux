@@ -292,9 +292,8 @@ const dateInput = (v?: string) =>
     : "";
 export function Admin({
   authorized = false,
-  onLogout,
   proposal = false,
-}: { authorized?: boolean; onLogout?: () => void; proposal?: boolean } = {}) {
+}: { authorized?: boolean; proposal?: boolean } = {}) {
   const [signed, setSigned] = useState(authorized),
     [events, setEvents] = useState<EventRecord[]>([]),
     [organizers, setOrganizers] = useState<OrganizerSummary[]>([]),
@@ -471,9 +470,7 @@ export function Admin({
               onClick={async () => {
                 try {
                   await api("/api/admin/logout", "POST", {});
-                  setSigned(false);
-                  setEditing(null);
-                  onLogout?.();
+                  window.location.href = "/";
                 } catch (e) {
                   notify((e as Error).message, true);
                 }
