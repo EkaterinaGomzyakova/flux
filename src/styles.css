@@ -123,6 +123,34 @@
 .profile-name {
   margin-bottom: 0;
 }
+.profile-interests {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.profile-interests legend {
+  padding: 0;
+  font-size: var(--text-label);
+}
+.profile-interests legend .muted {
+  font-size: inherit;
+  font-weight: var(--font-weight-regular);
+}
+.profile-interests p { margin: 0; }
+.interest-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.interest-options label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+}
+.interest-options input { width: auto; }
 .profile-tabs {
   display: flex;
   flex-wrap: wrap;

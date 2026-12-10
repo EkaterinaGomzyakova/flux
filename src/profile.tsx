@@ -1,8 +1,8 @@
 import { Header } from "./header";
 import { Admin } from "./admin";
 import { FormEvent, useEffect, useState } from "react";
-import { api } from "./shared";
-type Account = { name: string; email: string; role: "user" | "admin" };
+import { api, topics } from "./shared";
+type Account = { name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[] };
 export function Profile() {
   const [account, setAccount] = useState<Account | null>(null),
     [loading, setLoading] = useState(true),
@@ -44,9 +44,12 @@ export function Profile() {
     if (busy) return;
     setBusy(true);
     try {
+      const form = new FormData(e.currentTarget);
       setAccount(
         await api<Account>("/api/profile", "PUT", {
-          name: new FormData(e.currentTarget).get("name"),
+          name: form.get("name"),
+          city: form.get("city"),
+          interests: form.getAll("interests"),
         }),
       );
       setMessage("Сохранено.");
@@ -75,6 +78,12 @@ export function Profile() {
             <h2 className="profile-name title-section">{account.name}</h2>
             <p className="muted">{account.email}</p>
             {account.role === "admin" ? null : (
+              <>
+              {!account.city && !account.interests?.length && (
+                <p className="notice profile-onboarding">
+                  Укажите город и интересы по желанию — так рекомендации будут точнее.
+                </p>
+              )}
               <form className="form-stack" onSubmit={save}>
                 <label>
                   Имя
@@ -86,8 +95,36 @@ export function Profile() {
                     autoComplete="name"
                   />
                 </label>
+                <label>
+                  Город <span className="muted">необязательно</span>
+                  <input
+                    name="city"
+                    defaultValue={account.city || ""}
+                    maxLength={120}
+                    autoComplete="address-level2"
+                    placeholder="Например, Москва"
+                  />
+                </label>
+                <fieldset className="profile-interests">
+                  <legend>Интересы <span className="muted">необязательно</span></legend>
+                  <p className="muted">Выберите темы, чтобы рекомендации были точнее.</p>
+                  <div className="interest-options">
+                    {topics.map((topic) => (
+                      <label key={topic}>
+                        <input
+                          type="checkbox"
+                          name="interests"
+                          value={topic}
+                          defaultChecked={account.interests?.includes(topic)}
+                        />
+                        {topic}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <button disabled={busy}>Сохранить</button>
               </form>
+              </>
             )}
             <button
               className="profile-logout"

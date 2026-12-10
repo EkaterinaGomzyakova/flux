@@ -128,7 +128,7 @@ export function createApp({
         token &&
         (
           await pool.query(
-            "SELECT users.id,users.login,users.name FROM user_sessions JOIN users ON users.id=user_sessions.user_id WHERE user_sessions.token_hash=$1 AND user_sessions.expires_at>$2",
+            "SELECT users.id,users.login,users.name,users.city,users.interests FROM user_sessions JOIN users ON users.id=user_sessions.user_id WHERE user_sessions.token_hash=$1 AND user_sessions.expires_at>$2",
             [tokenHash(token), new Date()],
           )
         ).rows[0];
@@ -136,13 +136,15 @@ export function createApp({
       const profile = adminSession
         ? { role: "admin", name: "Администратор", email: adminEmail }
         : localAdmin
-          ? { id: member.id, role: "admin", name: member.name, email: member.login }
+          ? { id: member.id, role: "admin", name: member.name, email: member.login, city: member.city, interests: member.interests || [] }
         : member
           ? {
               id: member.id,
               name: member.name,
               email: member.login,
               role: "user",
+              city: member.city,
+              interests: member.interests || [],
             }
           : null;
       const setCookie = (id) =>
@@ -179,11 +181,18 @@ export function createApp({
           value.name.trim().length > 80
         )
           throw fail(400, "Укажите имя до 80 символов");
-        await pool.query("UPDATE users SET name=$2 WHERE id=$1", [
+        const city = typeof value.city === "string" ? value.city.trim() : "";
+        if (city.length > 120) throw fail(400, "Укажите город до 120 символов");
+        const interests = Array.isArray(value.interests)
+          ? [...new Set(value.interests.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean))].slice(0, 10)
+          : [];
+        await pool.query("UPDATE users SET name=$2, city=$3, interests=$4 WHERE id=$1", [
           member.id,
           value.name.trim(),
+          city,
+          interests,
         ]);
-        return json(200, { ...profile, name: value.name.trim() });
+        return json(200, { ...profile, name: value.name.trim(), city, interests });
       }
       if (path === "/api/auth/local" && req.method === "POST") {
         if (production) throw fail(404, "Страница не найдена");
