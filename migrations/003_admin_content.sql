@@ -14,6 +14,6 @@ INSERT INTO admin_collections (id, data) VALUES
   ('collection-weekend-design', '{"title":"Дизайн на выходных","description":"Еженедельная подборка","status":"published","eventIds":[]}'::jsonb),
   ('collection-learn-free', '{"title":"Учиться бесплатно","description":"Образование","status":"published","eventIds":[]}'::jsonb),
   ('collection-design-offscreen', '{"title":"Дизайн вне экрана","description":"Выставки","status":"published","eventIds":[]}'::jsonb),
-  ('collection-open-calls', '{"title":"Конкурсы и возможности","description":"Open calls","status":"published","eventIds":[]}'::jsonb)
+  ('collection-open-calls', '{"title":"Конкурсы и опен-коллы","description":"Open calls","status":"published","eventIds":[]}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 COMMIT;

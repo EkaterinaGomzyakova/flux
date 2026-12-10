@@ -23,7 +23,7 @@ function TopicChips({ defaultValue = "" }: { defaultValue?: string }) {
     </fieldset>
   );
 }
-type ConfirmAction = { kind: "delete" | "reject"; event: EventRecord };
+type ConfirmAction = { event: EventRecord };
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const parseLocalDate = (value: string) => {
@@ -316,7 +316,7 @@ export function Admin({
     [organizers, setOrganizers] = useState<OrganizerSummary[]>([]),
     [collections, setCollections] = useState<AdminCollection[]>([]),
     [submissions, setSubmissions] = useState<Submission[]>([]),
-    [section, setSection] = useState<"events" | "collections" | "organizers" | "submissions">("events"),
+    [section, setSection] = useState<"events" | "drafts" | "collections" | "organizers" | "submissions">("events"),
     [collectionForm, setCollectionForm] = useState<AdminCollection | null>(null),
     [message, setMessage] = useState(""),
     [error, setError] = useState(false),
@@ -326,6 +326,11 @@ export function Admin({
     [cost, setCost] = useState<"free" | "paid">("free"),
     [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const confirmRef = useRef<HTMLDialogElement>(null);
+  const draftCount = events.filter((item) => item.status === "draft").length;
+  const pendingCount = submissions.filter((item) => item.status === "pending").length;
+  const listedEvents = events
+    .filter((item) => item.status === (section === "drafts" ? "draft" : "published"))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const notify = (text: string, bad = false) => {
     setMessage(text);
     setError(bad);
@@ -394,7 +399,10 @@ export function Admin({
         },
       );
       setEditing(null);
-      if (!proposal) await refresh();
+      if (!proposal) {
+        await refresh();
+        setSection(data.status === "draft" ? "drafts" : "events");
+      }
       notify(
         proposal
           ? "Мероприятие отправлено на модерацию. Мы рассмотрим его в течение 3 дней."
@@ -432,16 +440,12 @@ export function Admin({
   }
   async function confirmActionRequest() {
     if (!confirmAction) return;
-    const { kind, event } = confirmAction;
+    const { event } = confirmAction;
     setConfirmAction(null);
     try {
-      await api(
-        `/api/admin/events/${event.id}`,
-        kind === "delete" ? "DELETE" : "PUT",
-        kind === "reject" ? { ...event, status: "draft" } : undefined,
-      );
+      await api(`/api/admin/events/${event.id}`, "DELETE");
       await refresh();
-      notify(kind === "delete" ? "Мероприятие удалено." : "Заявка отклонена.");
+      notify("Мероприятие удалено.");
     } catch (e) {
       notify((e as Error).message, true);
     }
@@ -501,8 +505,8 @@ export function Admin({
           <>
             {!proposal && editing === null && (
               <div className="profile-tabs admin-section-tabs" role="tablist" aria-label="Разделы админки">
-                {([["events", "Мероприятия"], ["collections", "Подборки"], ["organizers", "Организаторы"], ["submissions", "Заявки"]] as const).map(([key, label]) => (
-                  <button key={key} role="tab" aria-selected={section === key} className={section === key ? "is-active" : ""} onClick={() => setSection(key)}>{label}{key === "submissions" && submissions.filter((item) => item.status === "pending").length ? ` · ${submissions.filter((item) => item.status === "pending").length}` : ""}</button>
+                {([["events", "Мероприятия"], ["drafts", "Черновики"], ["collections", "Подборки"], ["organizers", "Организаторы"], ["submissions", "Заявки"]] as const).map(([key, label]) => (
+                  <button key={key} role="tab" aria-selected={section === key} className={section === key ? "is-active" : ""} onClick={() => setSection(key)}>{label}{key === "drafts" && draftCount ? ` · ${draftCount}` : key === "submissions" && pendingCount ? ` · ${pendingCount}` : ""}</button>
                 ))}
               </div>
             )}
@@ -511,10 +515,13 @@ export function Admin({
                 <div className="admin-stats">
                   <div><strong>{events.filter((event) => event.status === "published" && new Date(event.endsAt) >= new Date()).length}</strong><span>Предстоящие</span></div>
                   <div><strong>{events.filter((event) => event.status === "published" && new Date(event.endsAt) < new Date()).length}</strong><span>В архиве</span></div>
-                  <div><strong>{submissions.filter((item) => item.status === "pending").length}</strong><span>На модерации</span></div>
+                  <div><strong>{pendingCount}</strong><span>На модерации</span></div>
                 </div>
                 <div className="admin-subheading"><h2 className="title-section">Мероприятия</h2><button className="primary" onClick={() => edit({})}><Icon name="plus" /> Добавить мероприятие</button></div>
               </section>
+            )}
+            {!proposal && editing === null && section === "drafts" && (
+              <div className="admin-subheading"><h2 className="title-section">Черновики</h2><button className="primary" onClick={() => edit({})}><Icon name="plus" /> Добавить мероприятие</button></div>
             )}
             {editing !== null ? (
               <form
@@ -662,11 +669,8 @@ export function Admin({
                 <h2 className="title-section">Заявки на публикацию</h2>
                 {submissions.length ? submissions.map((item) => <article className="admin-item" key={item.id}><div><h2 className="title-card">{item.title}</h2><p className="muted">{item.organizer || "Без организатора"} · {item.city || "Онлайн"} · {item.status === "pending" ? "На проверке" : item.status === "approved" ? "Одобрено" : "Отклонено"}</p><p>{item.description}</p></div><div className="actions">{item.status === "pending" && <><button className="primary" onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "PATCH", { status: "approved" }); await refresh(); notify("Заявка одобрена, мероприятие опубликовано."); }}>Опубликовать</button><button onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "PATCH", { status: "rejected" }); await refresh(); }}>Отклонить</button></>}<button className="danger-action" onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "DELETE"); await refresh(); }}>Удалить</button></div></article>) : <p className="notice">Новых заявок пока нет.</p>}
               </section>
-            ) : events.length ? (
-              events
-                .slice()
-                .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-                .map((e) => (
+            ) : listedEvents.length ? (
+              listedEvents.map((e) => (
                   <article className="admin-item admin-event-row" key={e.id}>
                     <span className="admin-event-mark" aria-hidden="true">{e.coverUrl ? <img src={e.coverUrl} alt="" /> : e.organizer.slice(0, 1)}</span>
                     <div>
@@ -681,7 +685,6 @@ export function Admin({
                     </div>
                     <div className="actions">
                       {e.status !== "published" && (
-                        <>
                           <button
                             onClick={async () => {
                               try {
@@ -690,6 +693,7 @@ export function Admin({
                                   status: "published",
                                 });
                                 await refresh();
+                                setSection("events");
                                 notify("Мероприятие опубликовано.");
                               } catch (err) {
                                 notify((err as Error).message, true);
@@ -698,12 +702,6 @@ export function Admin({
                           >
                             Опубликовать
                           </button>
-                          <button
-                            onClick={() => setConfirmAction({ kind: "reject", event: e })}
-                          >
-                            Отклонить
-                          </button>
-                        </>
                       )}
                       <button
                         type="button"
@@ -717,7 +715,7 @@ export function Admin({
                       <button
                         type="button"
                         className="icon-button danger-button"
-                        onClick={() => setConfirmAction({ kind: "delete", event: e })}
+                        onClick={() => setConfirmAction({ event: e })}
                         aria-label={`Удалить: ${e.title}`}
                         title="Удалить мероприятие"
                       >
@@ -727,7 +725,7 @@ export function Admin({
                   </article>
                 ))
             ) : (
-                      <p className="notice">Мероприятий пока нет. Добавьте первый анонс.</p>
+                      <p className="notice">{section === "drafts" ? "Черновиков пока нет." : "Мероприятий пока нет. Добавьте первый анонс."}</p>
             )}
           </>
         )}
@@ -748,20 +746,18 @@ export function Admin({
             <Icon name="x" />
           </button>
           <h2 id="confirm-title" className="title-section">
-            {confirmAction.kind === "delete" ? "Удалить мероприятие?" : "Отклонить заявку?"}
+            Удалить мероприятие?
           </h2>
           <p>
-            {confirmAction.kind === "delete"
-              ? "Мероприятие будет удалено без возможности восстановления."
-              : "Заявка останется в черновиках и не будет опубликована."}
+            Мероприятие будет удалено без возможности восстановления.
           </p>
           <div className="actions confirm-actions">
             <button
               type="button"
-              className={confirmAction.kind === "delete" ? "danger-action" : "primary"}
+              className="danger-action"
               onClick={() => void confirmActionRequest()}
             >
-              {confirmAction.kind === "delete" ? "Удалить" : "Отклонить"}
+              Удалить
             </button>
             <button type="button" onClick={() => setConfirmAction(null)}>Отмена</button>
           </div>
