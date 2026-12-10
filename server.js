@@ -396,13 +396,13 @@ export function createApp({
           }
           if (match) {
             if (!(await store.update(event)))
-              throw fail(404, "Событие не найдено");
+              throw fail(404, "Мероприятие не найдено");
           } else await store.insert(event);
           return json(match ? 200 : 201, event);
         }
         if (match && req.method === "DELETE") {
           if (!(await store.delete(match[1])))
-            throw fail(404, "Событие не найдено");
+            throw fail(404, "Мероприятие не найдено");
           return json(200, { ok: true });
         }
       }
@@ -428,7 +428,7 @@ export function createApp({
       if (req.method === "GET" && detail) {
         const event = await store.get(detail[1]);
         if (!event || event.status !== "published")
-          throw fail(404, "Событие не найдено");
+          throw fail(404, "Мероприятие не найдено");
         if (detail[2]) {
           res.writeHead(200, {
             "Content-Type": "text/calendar; charset=utf-8",

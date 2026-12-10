@@ -322,7 +322,7 @@ export function Admin({
     if (proposal) {
       setSigned(true);
       setEditing({});
-      document.title = "Предложить событие — Флюкс";
+      document.title = "Предложить мероприятие — Флюкс";
     } else {
       void refresh();
       document.title = "Редакция — Флюкс";
@@ -344,7 +344,7 @@ export function Admin({
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget));
     if (!data.startsAt || !data.endsAt) {
-      notify("Выберите дату и время начала и окончания события.", true);
+      notify("Выберите дату и время начала и окончания мероприятия.", true);
       return;
     }
     setBusy(true);
@@ -366,8 +366,8 @@ export function Admin({
       if (!proposal) await refresh();
       notify(
         proposal
-          ? "Событие отправлено на модерацию. Мы рассмотрим его в течение 3 дней."
-          : "Событие сохранено.",
+          ? "Мероприятие отправлено на модерацию. Мы рассмотрим его в течение 3 дней."
+          : "Мероприятие сохранено.",
       );
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
@@ -392,7 +392,7 @@ export function Admin({
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       setCover(result.url);
-      notify("Обложка загружена. Сохраните событие.");
+      notify("Обложка загружена. Сохраните мероприятие.");
     } catch (e) {
       notify((e as Error).message, true);
     } finally {
@@ -410,7 +410,7 @@ export function Admin({
         kind === "reject" ? { ...event, status: "draft" } : undefined,
       );
       await refresh();
-      notify(kind === "delete" ? "Событие удалено." : "Заявка отклонена.");
+      notify(kind === "delete" ? "Мероприятие удалено." : "Заявка отклонена.");
     } catch (e) {
       notify((e as Error).message, true);
     }
@@ -456,7 +456,7 @@ export function Admin({
       <main className="admin-main">
         <div className="admin-heading">
           <h1 className="title-page">
-            {proposal ? "Предложить событие" : "События"}
+            {proposal ? "Предложить мероприятие" : "Мероприятия"}
           </h1>
           {signed && !proposal && (
             <button
@@ -479,7 +479,7 @@ export function Admin({
         </div>
         {proposal && (
           <p className="notice proposal-notice">
-            Расскажите о событии — мы проверим его и ответим на указанную почту
+            Расскажите о мероприятии — мы проверим его и ответим на указанную почту
             в течение 3 дней. Хотите следить за своими предложениями?{" "}
             <a href="/profile?register=1">Зарегистрируйтесь</a> — так будет удобнее.
           </p>
@@ -496,7 +496,7 @@ export function Admin({
             {!proposal && <div className="admin-tools">
               <button className="primary" onClick={() => edit({})}>
                 <Icon name="plus" />
-                Добавить событие
+                Добавить мероприятие
               </button>
             </div>}
             {editing !== null ? (
@@ -506,7 +506,7 @@ export function Admin({
                 onSubmit={save}
               >
                 <h2 className="full title-section">
-                  {editing.id ? "Редактировать событие" : "Новое событие"}
+                  {editing.id ? "Редактировать мероприятие" : "Новое мероприятие"}
                 </h2>
                 {field("title", "Название", true)}
                 {field("organizer", "Организатор")}
@@ -607,7 +607,7 @@ export function Admin({
                     <img
                       className="cover-preview"
                       src={cover}
-                      alt="Обложка события"
+                      alt="Обложка мероприятия"
                     />
                     <button type="button" onClick={() => setCover("")}>
                       Убрать обложку
@@ -656,7 +656,7 @@ export function Admin({
                                   status: "published",
                                 });
                                 await refresh();
-                                notify("Событие опубликовано.");
+                                notify("Мероприятие опубликовано.");
                               } catch (err) {
                                 notify((err as Error).message, true);
                               }
@@ -676,7 +676,7 @@ export function Admin({
                         className="icon-button"
                         onClick={() => edit(e)}
                         aria-label={`Изменить: ${e.title}`}
-                        title="Изменить событие"
+                        title="Изменить мероприятие"
                       >
                         <Icon name="edit" size={18} />
                       </button>
@@ -685,7 +685,7 @@ export function Admin({
                         className="icon-button danger-button"
                         onClick={() => setConfirmAction({ kind: "delete", event: e })}
                         aria-label={`Удалить: ${e.title}`}
-                        title="Удалить событие"
+                        title="Удалить мероприятие"
                       >
                         <Icon name="trash" size={18} />
                       </button>
@@ -693,7 +693,7 @@ export function Admin({
                   </article>
                 ))
             ) : (
-              <p className="notice">Событий пока нет. Добавьте первый анонс.</p>
+                      <p className="notice">Мероприятий пока нет. Добавьте первый анонс.</p>
             )}
           </>
         )}
@@ -714,11 +714,11 @@ export function Admin({
             <Icon name="x" />
           </button>
           <h2 id="confirm-title" className="title-section">
-            {confirmAction.kind === "delete" ? "Удалить событие?" : "Отклонить заявку?"}
+            {confirmAction.kind === "delete" ? "Удалить мероприятие?" : "Отклонить заявку?"}
           </h2>
           <p>
             {confirmAction.kind === "delete"
-              ? "Событие будет удалено без возможности восстановления."
+              ? "Мероприятие будет удалено без возможности восстановления."
               : "Заявка останется в черновиках и не будет опубликована."}
           </p>
           <div className="actions confirm-actions">

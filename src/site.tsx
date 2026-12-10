@@ -187,7 +187,7 @@ export function Detail({
     setBookmarked(next.includes(id));
   }
   return (
-    <dialog ref={ref} onClose={close} aria-label="Событие">
+    <dialog ref={ref} onClose={close} aria-label="Мероприятие">
       <button
         className="close"
         aria-label="Закрыть"
@@ -202,7 +202,7 @@ export function Detail({
         <p>Загрузка…</p>
       ) : (
         <>
-          <div className="event-tags" aria-label="Категории события">
+          <div className="event-tags" aria-label="Категории мероприятия">
             <span className="event-tag">{event.type}</span>
             <span className="event-tag">{event.topic}</span>
           </div>
@@ -396,7 +396,7 @@ export function Afisha() {
   return (
     <>
       <a className="skip" href="#content">
-        К событиям
+        К мероприятиям
       </a>
       <Header view={view} onNavigate={setView} />
       <main id="content">
@@ -404,7 +404,7 @@ export function Afisha() {
           <h1 className="title-display">
             Афиша
             <br />
-            дизайн-событий
+            дизайн-мероприятий
           </h1>
         </section>
         <section className="workspace" aria-label={names[view]}>
@@ -413,7 +413,7 @@ export function Afisha() {
               value={filters.q}
               onChange={(value) => update("q", value)}
               onClear={() => update("q", "")}
-              label="Поиск событий"
+              label="Поиск мероприятий"
               placeholder="Название, тема или организатор"
             />
             <div className="filter-row">
@@ -482,7 +482,7 @@ export function Afisha() {
                     <button
                       key={key}
                       className="calendar-day"
-                      aria-label={`${key}, событий: ${count}`}
+                      aria-label={`${key}, мероприятий: ${count}`}
                       aria-pressed={filters.date === key}
                       onClick={() =>
                         update("date", filters.date === key ? "" : key)
@@ -498,8 +498,8 @@ export function Afisha() {
           )}
           <p role="status" aria-live="polite" className="result-count">
             {loading
-              ? "Загружаем события…"
-              : error || `Событий: ${shown.length}`}
+              ? "Загружаем мероприятия…"
+              : error || `Мероприятий: ${shown.length}`}
           </p>
           {error ? (
             <button onClick={() => setRetry((r) => r + 1)}>
@@ -522,7 +522,7 @@ export function Afisha() {
                     />
                   ))
                 ) : (
-                  <div className="empty">События не найдены.</div>
+                  <div className="empty">Мероприятия не найдены.</div>
                 )}
               </div>
             )

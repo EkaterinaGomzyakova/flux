@@ -13,12 +13,12 @@ const eventCount = (count: number) => {
     hundred = count % 100;
   const word =
     hundred >= 11 && hundred <= 14
-      ? "событий"
+      ? "мероприятий"
       : last === 1
-        ? "событие"
+        ? "мероприятие"
         : last >= 2 && last <= 4
-          ? "события"
-          : "событий";
+          ? "мероприятия"
+          : "мероприятий";
   return `${count} ${word}`;
 };
 
@@ -104,7 +104,7 @@ export function Organizers() {
         <section
           className="workspace"
           aria-label={
-            requested ? "События организатора" : "Список организаторов"
+            requested ? "Мероприятия организатора" : "Список организаторов"
           }
         >
           {loading ? (
@@ -118,7 +118,7 @@ export function Organizers() {
             </>
           ) : requested ? (
             <>
-              <div className="profile-tabs" aria-label="Период событий">
+              <div className="profile-tabs" aria-label="Период мероприятий">
                 <button
                   aria-pressed={period === "upcoming"}
                   onClick={() => setPeriod("upcoming")}
@@ -147,8 +147,8 @@ export function Organizers() {
                 ) : (
                   <p className="empty" role="status">
                     {period === "upcoming"
-                      ? "Предстоящих событий пока нет."
-                      : "Прошедших событий пока нет."}
+                      ? "Предстоящих мероприятий пока нет."
+                      : "Прошедших мероприятий пока нет."}
                   </p>
                 )}
               </div>

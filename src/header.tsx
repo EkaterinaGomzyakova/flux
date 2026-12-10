@@ -57,7 +57,7 @@ export function Header({
           Организаторы
         </a>
         <a className="suggest-event-link" href="/suggest">
-          Предложить событие
+          Предложить мероприятие
         </a>
       </nav>
       <a
