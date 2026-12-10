@@ -108,9 +108,7 @@ export function Profile() {
       <Header />
       <main className="admin-main">
         {(!account || settings) && <h1 className="title-page">{account ? "Настройки" : "Вход"}</h1>}
-        <p role="status" aria-live="polite">
-          {message}
-        </p>
+        {(!account || settings) && <p role="status" aria-live="polite">{message}</p>}
         {loading ? (
           <p>Загрузка…</p>
         ) : account ? (
@@ -180,6 +178,7 @@ export function Profile() {
                   <span>Интересы</span><strong>{account.interests?.length ? `${account.interests.length} выбрано` : "Выбрать интересы"}</strong>
                 </button>
               </div>
+              {message && <p className="profile-save-message" role="status" aria-live="polite">{message}</p>}
               </>}
               {!settings && <section className="profile-bookmarks" aria-labelledby="bookmarks-title">
                 <div className="profile-collection-tabs" role="tablist">
