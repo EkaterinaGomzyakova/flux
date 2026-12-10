@@ -41,9 +41,12 @@ export function Header({
   return (
     <>
     <header>
-      <a className="logo" href="/">
-        <FluxLogo />
-      </a>
+      <div className="brand-mark">
+        <a className="logo" href="/">
+          <FluxLogo />
+        </a>
+        {account?.role === "admin" && <span className="admin-badge">админ</span>}
+      </div>
       <nav aria-label="Основная навигация">
         {(
           [
