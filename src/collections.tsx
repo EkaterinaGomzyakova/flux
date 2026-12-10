@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Header } from "./header";
 import { EventRecord } from "./shared";
 type Collection = { id: string; title: string; description?: string; events: EventRecord[] };
-const colors = ["#d4ff35", "#c6b5f3", "#ffb38a", "#dededb"];
+const colors = ["#eeeeeb", "#e9e9e6", "#f0f0ed", "#e5e5e1"];
 export function Collections() {
   const [items, setItems] = useState<Collection[]>([]);
   useEffect(() => { fetch("/api/collections").then((response) => response.json()).then(setItems).catch(() => setItems([])); }, []);
