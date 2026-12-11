@@ -295,6 +295,10 @@ export function createApp({
               throw fail(401, "Неверная почта или пароль");
             await revoke();
             await pool.query(
+              "INSERT INTO users(id,login,name,password_hash) VALUES($1,$2,$3,$4) ON CONFLICT (login) DO NOTHING",
+              [randomBytes(12).toString("hex"), adminEmail, "Администратор", passwordHash],
+            );
+            await pool.query(
               "DELETE FROM admin_sessions WHERE expires_at < $1",
               [new Date()],
             );
@@ -380,7 +384,7 @@ export function createApp({
         }
       }
       if (path === "/api/event-proposals/upload" && req.method === "POST")
-        return uploadCover();
+        return await uploadCover();
       if (path === "/api/event-proposals" && req.method === "POST") {
         let event;
         const input = await body();
@@ -416,7 +420,7 @@ export function createApp({
           return json(200, { ok: true });
         }
         if (path === "/api/admin/upload" && req.method === "POST") {
-          return uploadCover();
+          return await uploadCover();
         }
         if (path === "/api/admin/events" && req.method === "GET")
           return json(200, await store.all());

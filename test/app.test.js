@@ -217,6 +217,8 @@ test("HTTP admin lifecycle, draft isolation, CSRF, durable data and logout", asy
     );
     assert.equal(created.status, 201);
     const event = await created.json();
+    const adminProfile = await (await send("/api/profile", "GET", null, cookie)).json();
+    assert.equal(event.createdBy, adminProfile.id);
     assert.equal((await send("/api/events/" + event.id)).status, 404);
     assert.equal((await send("/api/events/" + event.id + ".ics")).status, 404);
     assert.equal(
