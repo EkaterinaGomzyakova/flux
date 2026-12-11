@@ -3,7 +3,7 @@ import { Admin } from "./admin";
 import { FormEvent, useEffect, useState } from "react";
 import { api, EventRecord, topicIcons, topics } from "./shared";
 import { Icon } from "./icons";
-import { EventCard } from "./site";
+import { Detail, EventCard } from "./site";
 import { AddressAutocomplete } from "./admin";
 type Account = { id?: string; name: string; email: string; role: "user" | "admin"; city?: string; interests?: string[]; avatarUrl?: string };
 export function Profile() {
@@ -19,6 +19,7 @@ export function Profile() {
     [busy, setBusy] = useState(false),
     [bookmarkedEvents, setBookmarkedEvents] = useState<EventRecord[]>([]),
     [createdEvents, setCreatedEvents] = useState<EventRecord[]>([]),
+    [detail, setDetail] = useState(""),
     [collection, setCollection] = useState<"saved" | "created">("saved"),
     [cityOpen, setCityOpen] = useState(() => new URLSearchParams(location.search).get("edit") === "city"),
     [interestsOpen, setInterestsOpen] = useState(() => new URLSearchParams(location.search).get("edit") === "interests");
@@ -186,9 +187,9 @@ export function Profile() {
                   <button type="button" aria-pressed={collection === "created"} onClick={() => setCollection("created")}>Созданные · {createdEvents.length}</button>
                 </div>
                 {collection === "saved" && bookmarkedEvents.length ? (
-                  <div className="events-grid profile-events-grid">{bookmarkedEvents.map((event) => <EventCard event={event} open={(id) => { window.location.href = `/#event=${encodeURIComponent(id)}`; }} key={event.id} />)}</div>
+                  <div className="events-grid profile-events-grid">{bookmarkedEvents.map((event) => <EventCard event={event} open={setDetail} key={event.id} />)}</div>
                 ) : collection === "created" && createdEvents.length ? (
-                  <div className="events-grid profile-events-grid">{createdEvents.map((event) => <EventCard event={event} open={(id) => { window.location.href = `/#event=${encodeURIComponent(id)}`; }} key={event.id} />)}</div>
+                  <div className="events-grid profile-events-grid">{createdEvents.map((event) => <EventCard event={event} open={setDetail} key={event.id} />)}</div>
                 ) : <p className="profile-empty">{collection === "saved" ? <>Сохраняйте понравившиеся мероприятия, чтобы быстро вернуться к ним.<br /><a href="/events">Перейти к мероприятиям →</a></> : <>Создайте своё мероприятие — оно появится здесь.<br /><a href="/suggest">Предложить мероприятие →</a></>}</p>}
               </section>
               }
@@ -269,6 +270,7 @@ export function Profile() {
           </section>
         )}
       </main>
+      {detail && <Detail id={detail} bot="" close={() => setDetail("")} />}
     </>
   );
 }

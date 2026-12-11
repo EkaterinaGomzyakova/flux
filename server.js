@@ -70,6 +70,17 @@ export function createApp({
           throw fail(400, "Ожидается объект");
         return value;
       }
+      async function uploadCover() {
+        const data = await raw(5 * 1024 * 1024);
+        const png = data.length > 8 && data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+        const jpg = data.length > 3 && data[0] === 255 && data[1] === 216 && data[2] === 255;
+        const webp = data.length > 12 && data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP";
+        if (!png && !jpg && !webp) throw fail(400, "Допустимы PNG, JPEG и WebP до 5 МБ");
+        const name = `${randomBytes(16).toString("hex")}.${png ? "png" : jpg ? "jpg" : "webp"}`;
+        await mkdir(uploads, { recursive: true });
+        await writeFile(join(uploads, name), data, { flag: "wx", mode: 0o644 });
+        return json(201, { url: `/uploads/${name}` });
+      }
       if (path === "/api/health" && req.method === "GET") {
         await pool.query("SELECT 1");
         return json(200, { ok: true });
@@ -368,13 +379,15 @@ export function createApp({
           });
         }
       }
+      if (path === "/api/event-proposals/upload" && req.method === "POST")
+        return uploadCover();
       if (path === "/api/event-proposals" && req.method === "POST") {
         let event;
         const input = await body();
         try {
           if (typeof input.contactEmail !== "string" || !input.contactEmail.trim())
             throw new Error("Укажите почту для ответа");
-          event = validateEvent({ ...input, status: "draft", coverUrl: "" });
+          event = validateEvent({ ...input, status: "draft" });
         } catch (error) {
           throw fail(400, error.message);
         }
@@ -403,30 +416,7 @@ export function createApp({
           return json(200, { ok: true });
         }
         if (path === "/api/admin/upload" && req.method === "POST") {
-          const data = await raw(5 * 1024 * 1024);
-          const png =
-            data.length > 8 &&
-            data
-              .subarray(0, 8)
-              .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-          const jpg =
-            data.length > 3 &&
-            data[0] === 255 &&
-            data[1] === 216 &&
-            data[2] === 255;
-          const webp =
-            data.length > 12 &&
-            data.toString("ascii", 0, 4) === "RIFF" &&
-            data.toString("ascii", 8, 12) === "WEBP";
-          if (!png && !jpg && !webp)
-            throw fail(400, "Допустимы PNG, JPEG и WebP до 5 МБ");
-          const name = `${randomBytes(16).toString("hex")}.${png ? "png" : jpg ? "jpg" : "webp"}`;
-          await mkdir(uploads, { recursive: true });
-          await writeFile(join(uploads, name), data, {
-            flag: "wx",
-            mode: 0o644,
-          });
-          return json(201, { url: `/uploads/${name}` });
+          return uploadCover();
         }
         if (path === "/api/admin/events" && req.method === "GET")
           return json(200, await store.all());

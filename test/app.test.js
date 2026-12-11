@@ -84,6 +84,13 @@ test("ICS uses UTC times, escapes content and folds UTF-8 lines", () => {
   assert.match(ics, /Строка\\, один\\;\\nДва/);
   assert.ok(ics.split("\r\n").every((line) => Buffer.byteLength(line) <= 75));
 });
+test("missing end time stays absent and the event remains current through its Moscow date", () => {
+  const event = validateEvent({ ...input, endsAt: "" }, "without-end");
+  assert.equal(event.endsAt, "");
+  assert.deepEqual(selectEvents([event], {}, new Date("2030-06-01T19:00:00Z")).map((item) => item.id), ["without-end"]);
+  assert.deepEqual(selectEvents([event], { archive: "true" }, new Date("2030-06-01T21:00:00Z")).map((item) => item.id), ["without-end"]);
+  assert.doesNotMatch(calendarFile(event), /DTEND:/);
+});
 test("Telegram foundation selects without AI and schedules only future jobs", () => {
   const event = validateEvent(input, "one"),
     now = new Date("2030-05-30T16:00:00Z");
@@ -171,6 +178,15 @@ test("HTTP admin lifecycle, draft isolation, CSRF, durable data and logout", asy
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRZkAAAAASUVORK5CYII=",
       "base64",
     );
+    assert.equal((await fetch(url + "/api/event-proposals/upload", { method: "POST", body: "<svg>bad</svg>" })).status, 400);
+    const proposalUpload = await fetch(url + "/api/event-proposals/upload", { method: "POST", body: png });
+    assert.equal(proposalUpload.status, 201);
+    const proposalCover = (await proposalUpload.json()).url;
+    const proposal = await send("/api/event-proposals", "POST", { ...input, endsAt: "", contactEmail: "editor@example.com", coverUrl: proposalCover });
+    assert.equal(proposal.status, 201);
+    const proposalData = (await pool.query("SELECT data FROM event_submissions")).rows[0].data;
+    assert.equal(proposalData.coverUrl, proposalCover);
+    assert.equal(proposalData.endsAt, "");
     const upload = await fetch(url + "/api/admin/upload", {
       method: "POST",
       headers: { Cookie: cookie, "Content-Type": "image/png" },

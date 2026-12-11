@@ -53,6 +53,8 @@ export const dateKey = (value: string | Date) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(
     new Date(value),
   );
+export const eventActiveUntil = (event: Pick<EventRecord, "startsAt" | "endsAt">) =>
+  event.endsAt || `${dateKey(event.startsAt)}T20:59:59.999Z`;
 export const dateText = (value: string) =>
   new Intl.DateTimeFormat("ru-RU", {
     timeZone: "Europe/Moscow",

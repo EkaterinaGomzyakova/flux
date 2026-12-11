@@ -1257,6 +1257,9 @@ dialog::backdrop {
 .home-section .section-heading { margin-bottom:var(--space-6); }
 .home-section .section-heading a { color:var(--color-muted); }
 .home-all-link { display:block; margin-top:var(--space-7); padding:var(--space-4); border:var(--border); text-align:center; text-decoration:none; }
+.home-topics { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-6); }
+.home-topics .event-tag { color:var(--color-text); text-decoration:none; padding:var(--space-2) var(--space-3); font-size:var(--text-small); }
+.home-topics .event-tag:hover, .home-topics .event-tag:focus-visible { background:var(--color-text); color:var(--color-background); }
 .home-telegram { padding:var(--space-6); border:var(--border); background:#f4f4f2; }
 .home-telegram h2 { margin:0 0 var(--space-5); }
 .home-telegram a { display:block; padding:var(--space-4); background:var(--color-text); color:var(--color-background); text-align:center; text-decoration:none; }

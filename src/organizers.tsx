@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Header } from "./header";
 import { Detail, EventCard, readHash, SearchField } from "./site";
-import { api, EventRecord, organizerHref } from "./shared";
+import { api, eventActiveUntil, EventRecord, organizerHref } from "./shared";
 import { Icon } from "./icons";
 import { Footer } from "./footer";
 
@@ -80,10 +80,10 @@ export function Organizers() {
 
   const now = Date.now();
   const upcoming = (page?.events || []).filter(
-    (e) => Date.parse(e.endsAt) >= now,
+    (e) => Date.parse(eventActiveUntil(e)) >= now,
   );
   const past = (page?.events || [])
-    .filter((e) => Date.parse(e.endsAt) < now)
+    .filter((e) => Date.parse(eventActiveUntil(e)) < now)
     .reverse();
   const events = period === "upcoming" ? upcoming : past;
   const shown = organizers.filter((o) =>

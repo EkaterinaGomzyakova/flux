@@ -1,6 +1,6 @@
 import { Header } from "./header";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { api, dateText, EventRecord, topicIcons, topics, types } from "./shared";
+import { api, dateText, eventActiveUntil, EventRecord, topicIcons, topics, types } from "./shared";
 import { Icon } from "./icons";
 
 type Draft = Partial<EventRecord>;
@@ -379,8 +379,8 @@ export function Admin({
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget));
-    if (!data.startsAt || !data.endsAt) {
-      notify("Выберите дату и время начала и окончания мероприятия.", true);
+    if (!data.startsAt) {
+      notify("Выберите дату и время начала мероприятия.", true);
       return;
     }
     setBusy(true);
@@ -393,7 +393,7 @@ export function Admin({
         {
           ...data,
           startsAt: data.startsAt + ":00+03:00",
-          endsAt: data.endsAt + ":00+03:00",
+          endsAt: data.endsAt ? data.endsAt + ":00+03:00" : "",
           coverUrl: cover,
           ...(proposal ? { status: "draft" } : {}),
         },
@@ -423,7 +423,7 @@ export function Admin({
     }
     setBusy(true);
     try {
-      const response = await fetch("/api/admin/upload", {
+      const response = await fetch(proposal ? "/api/event-proposals/upload" : "/api/admin/upload", {
         method: "POST",
         headers: { "Content-Type": file.type },
         body: file,
@@ -455,8 +455,9 @@ export function Admin({
     label: string,
     required = false,
     type = "text",
+    className = "",
   ) => (
-    <label>
+    <label className={className}>
       {label}
       <input
         name={key}
@@ -473,8 +474,9 @@ export function Admin({
     label: string,
     values: string[],
     labels?: string[],
+    className = "",
   ) => (
-    <label>
+    <label className={className}>
       {label}
       <select name={key} defaultValue={String(editing?.[key] || values[0])}>
         {values.map((v, i) => (
@@ -513,8 +515,8 @@ export function Admin({
             {!proposal && editing === null && section === "events" && (
               <section className="admin-dashboard" aria-label="Обзор мероприятий">
                 <div className="admin-stats">
-                  <div><strong>{events.filter((event) => event.status === "published" && new Date(event.endsAt) >= new Date()).length}</strong><span>Предстоящие</span></div>
-                  <div><strong>{events.filter((event) => event.status === "published" && new Date(event.endsAt) < new Date()).length}</strong><span>В архиве</span></div>
+                  <div><strong>{events.filter((event) => event.status === "published" && new Date(eventActiveUntil(event)) >= new Date()).length}</strong><span>Предстоящие</span></div>
+                  <div><strong>{events.filter((event) => event.status === "published" && new Date(eventActiveUntil(event)) < new Date()).length}</strong><span>В архиве</span></div>
                   <div><strong>{pendingCount}</strong><span>На модерации</span></div>
                 </div>
                 <div className="admin-subheading"><h2 className="title-section">Мероприятия</h2><button className="primary" onClick={() => edit({})}><Icon name="plus" /> Добавить мероприятие</button></div>
@@ -532,21 +534,22 @@ export function Admin({
                 <h2 className="full title-section">
                   {editing.id ? "Редактировать мероприятие" : "Новое мероприятие"}
                 </h2>
-                {field("title", "Название", true)}
-                {field("organizer", "Организатор")}
-                {proposal && (
-                  <label>
-                    Почта для ответа
-                    <input
-                      name="contactEmail"
-                      type="email"
-                      required
-                      maxLength={254}
-                      autoComplete="email"
-                      defaultValue={editing.contactEmail || ""}
-                    />
-                  </label>
+                <label className="full">
+                  Обложка — PNG, JPEG или WebP до 5 МБ
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={busy}
+                    onChange={(e) => upload(e.target.files?.[0])}
+                  />
+                </label>
+                {cover && (
+                  <div className="full">
+                    <img className="cover-preview" src={cover} alt="Обложка мероприятия" />
+                    <button type="button" onClick={() => setCover("")}>Убрать обложку</button>
+                  </div>
                 )}
+                {field("title", "Название", true, "text", "full")}
                 <datalist id="organizer-names">
                   {[...new Set(events.map((e) => e.organizer).filter(Boolean))]
                     .sort((a, b) => a.localeCompare(b, "ru"))
@@ -559,13 +562,27 @@ export function Admin({
                   <DateTimePicker name="startsAt" defaultValue={dateInput(editing.startsAt)} />
                 </label>
                 <label>
-                  Окончание (МСК)
+                  Окончание (необязательно) · МСК
                   <DateTimePicker name="endsAt" defaultValue={dateInput(editing.endsAt)} />
                 </label>
                 {field("city", "Город / Онлайн", true)}
                 {select("format", "Формат", ["Офлайн", "Онлайн"])}
+                {select("type", "Тип", types, undefined, "full")}
                 <TopicChips defaultValue={editing.topic} />
-                {select("type", "Тип", types)}
+                {field("organizer", "Организатор", false, "text", "full")}
+                {proposal && (
+                  <label className="full">
+                    Почта для ответа
+                    <input
+                      name="contactEmail"
+                      type="email"
+                      required
+                      maxLength={254}
+                      autoComplete="email"
+                      defaultValue={editing.contactEmail || ""}
+                    />
+                  </label>
+                )}
                 <label className="full">
                   Адрес
                   <AddressAutocomplete
@@ -615,29 +632,6 @@ export function Admin({
                     defaultValue={editing.registrationUrl}
                   />
                 </label>
-                {!proposal && (
-                  <label className="full">
-                    Обложка — PNG, JPEG или WebP до 5 МБ
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      disabled={busy}
-                      onChange={(e) => upload(e.target.files?.[0])}
-                    />
-                  </label>
-                )}
-                {cover && (
-                  <div className="full">
-                    <img
-                      className="cover-preview"
-                      src={cover}
-                      alt="Обложка мероприятия"
-                    />
-                    <button type="button" onClick={() => setCover("")}>
-                      Убрать обложку
-                    </button>
-                  </div>
-                )}
                 {!proposal && select(
                   "status",
                   "Статус",

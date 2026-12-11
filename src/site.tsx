@@ -210,8 +210,7 @@ export function Detail({
           <div className="detail-facts">
             <div>
               {dateText(event.startsAt)} МСК
-              <br />
-              <span className="muted">До {dateText(event.endsAt)} МСК</span>
+              {event.endsAt && <><br /><span className="muted">До {dateText(event.endsAt)} МСК</span></>}
             </div>
             <div>
               {event.city} · {event.format}
@@ -355,7 +354,7 @@ export function Afisha() {
     (e) =>
       !filters.date ||
       (dateKey(e.startsAt) <= filters.date &&
-        dateKey(e.endsAt) >= filters.date),
+        dateKey(e.endsAt || e.startsAt) >= filters.date),
   );
   const [year, m] = month.split("-").map(Number),
     days = new Date(Date.UTC(year, m, 0)).getUTCDate(),
@@ -364,7 +363,7 @@ export function Afisha() {
     shown = shown.filter(
       (e) =>
         dateKey(e.startsAt) <= `${month}-${days}` &&
-        dateKey(e.endsAt) >= `${month}-01`,
+        dateKey(e.endsAt || e.startsAt) >= `${month}-01`,
     );
   if (view === "list" && (preferences?.city || preferences?.interests?.length)) {
     const preferredCity = preferences.city?.trim().toLocaleLowerCase("ru");
@@ -494,7 +493,7 @@ export function Afisha() {
                   const key = `${month}-${String(i + 1).padStart(2, "0")}`,
                     count = base.filter(
                       (e) =>
-                        dateKey(e.startsAt) <= key && dateKey(e.endsAt) >= key,
+                        dateKey(e.startsAt) <= key && dateKey(e.endsAt || e.startsAt) >= key,
                     ).length;
                   return (
                     <button
