@@ -1,5 +1,19 @@
+const paths = {
+  "grid": "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  "shapes": "M3 3h10v10H3zM13 9a6 6 0 1 1-4 4",
+  "tag": "M3 3h9l10 10-9 9L3 12z M8 8h.1",
+  "type": "M4 7V4h16v3M12 4v16M8 20h8",
+  "cube": "M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10",
+  "hierarchy": "M9 3h6v5H9zM12 8v4M5 16v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z",
+  "book": "M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15",
+  "building": "M3 21h18M5 21V4l10-2v19M15 10h4v11M9 8h2M9 12h2M9 16h2",
+  "ruler": "M2 16 16 2l6 6L8 22zM6 12l2 2M10 8l2 2M14 4l2 2",
+  "gamepad": "M8 6h8q4 0 5 6l1 5q0 5-6-1H8q-6 6-6 1l1-5q1-6 5-6zM6 11h4M8 9v4M15 12h.1M18 10h.1"
+} as const;
 type IconName =
+  | keyof typeof paths
   | "user"
+  | "replace"
   | "plus"
   | "log-out"
   | "x"
@@ -36,11 +50,18 @@ export function Icon({
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
   };
+  if (name in paths) return <svg {...common}><path d={paths[name as keyof typeof paths]} /></svg>;
   if (name === "user")
     return (
       <svg {...common}>
         <circle cx="12" cy="8" r="3.5" />
         <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+      </svg>
+    );
+  if (name === "replace")
+    return (
+      <svg {...common}>
+        <path d="m16 3 4 4-4 4M20 7H8a4 4 0 0 0-4 4m4 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4" />
       </svg>
     );
   if (name === "plus")

@@ -10,6 +10,22 @@ export async function makePool() {
     return pool;
   }
   const db = newDb();
+  const textArray = db.public.getType(DataType.text).asArray();
+  db.public.registerFunction({
+    name: "array_replace", args: [textArray, DataType.text, DataType.text], returns: textArray,
+    implementation: (values, from, to) => values.map(v => v === from ? to : v),
+  });
+  db.public.registerFunction({
+    name: "array_remove", args: [textArray, DataType.text], returns: textArray,
+    implementation: (values, target) => values.filter(v => v !== target),
+  });
+  db.public.registerFunction({
+    name: "to_jsonb", args: [DataType.text], returns: DataType.jsonb, implementation: value => value,
+  });
+  db.public.registerFunction({
+    name: "jsonb_set", args: [DataType.jsonb, DataType.text, DataType.jsonb], returns: DataType.jsonb,
+    implementation: (data, path, value) => ({ ...data, [path.slice(1, -1)]: value }),
+  });
   db.public.registerFunction({
     name: "pg_try_advisory_lock",
     args: [DataType.integer],

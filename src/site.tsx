@@ -1,3 +1,5 @@
+import { AuthModal } from "./auth-modal";
+import { Dropdown } from "./dropdown";
 import { Header } from "./header";
 import { useEffect, useRef, useState } from "react";
 
@@ -8,17 +10,102 @@ import {
   EventRecord,
   priceText,
   organizerHref,
+  takesApplications,
   topics,
   types,
 } from "./shared";
 import { Icon } from "./icons";
 import { Footer } from "./footer";
-type View = "list" | "calendar";
+export type View = "list" | "calendar";
 type UserPreferences = { city?: string; interests?: string[] };
 const names: Record<View, string> = {
   list: "Афиша",
   calendar: "Календарь",
 };
+export function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => void }) {
+  return <div className="view-switch" role="group" aria-label="Вид мероприятий">
+    {(["list", "calendar"] as const).map(mode =>
+      <button key={mode} type="button" aria-pressed={mode === view} aria-label={names[mode]}
+        title={names[mode]} onClick={() => onChange(mode)}>
+        <Icon name={mode === "list" ? "grid" : "calendar"} size={18} />
+        <span>{names[mode]}</span>
+      </button>
+    )}
+  </div>;
+}
+
+export function inPeriod(event: EventRecord, period: string) {
+  const start = dateKey(event.startsAt).slice(0, period.length);
+  const end = dateKey(event.endsAt || event.startsAt).slice(0, period.length);
+  return start <= period && end >= period;
+}
+
+export function EventCalendar({ events, month, date, onMonth, onDate }: {
+  events: EventRecord[]; month: string; date: string;
+  onMonth: (month: string) => void; onDate: (date: string) => void;
+}) {
+  const [year, m] = month.split("-").map(Number),
+    days = new Date(Date.UTC(year, m, 0)).getUTCDate(),
+    offset = (new Date(Date.UTC(year, m - 1, 1)).getUTCDay() + 6) % 7;
+  function changeMonth(delta: number) {
+    onMonth(
+      dateKey(new Date(Date.UTC(year, m - 1 + delta, 1, 12))).slice(0, 7),
+    );
+    onDate("");
+  }
+  return <>
+    <div className="calendar-toolbar">
+      <button
+        onClick={() => changeMonth(-1)}
+        aria-label="Предыдущий месяц"
+      >
+        Раньше
+      </button>
+      <h2 className="title-subsection">
+        {new Intl.DateTimeFormat("ru-RU", {
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        }).format(new Date(`${month}-01T12:00:00Z`))}
+      </h2>
+      <button
+        onClick={() => changeMonth(1)}
+        aria-label="Следующий месяц"
+      >
+        Позже
+      </button>
+    </div>
+    <div className="calendar-grid">
+      {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
+        <div className="weekday" key={d}>
+          {d}
+        </div>
+      ))}
+      {Array.from({ length: offset }, (_, i) => (
+        <div className="blank" key={`blank${i}`} />
+      ))}
+      {Array.from({ length: days }, (_, i) => {
+        const key = `${month}-${String(i + 1).padStart(2, "0")}`,
+          count = events.filter(event => inPeriod(event, key)).length;
+        return (
+          <button
+            key={key}
+            className="calendar-day"
+            aria-label={`${key}, мероприятий: ${count}`}
+            aria-pressed={date === key}
+            onClick={() =>
+              onDate(date === key ? "" : key)
+            }
+          >
+            {i + 1}
+            {count > 0 && <small>{count}</small>}
+          </button>
+        );
+      })}
+    </div>
+    </>;
+}
+
 type Filters = {
   q: string;
   city: string;
@@ -37,44 +124,6 @@ const empty: Filters = {
   cost: "",
   date: "",
 };
-export function SearchField({
-  value,
-  onChange,
-  onClear,
-  placeholder,
-  label,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  onClear: () => void;
-  placeholder: string;
-  label: string;
-}) {
-  return (
-    <label className="search-field">
-      <span className="sr-only">{label}</span>
-      <Icon name="search" size={20} />
-      <input
-        type="search"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        aria-label={label}
-      />
-      {value && (
-        <button
-          type="button"
-          className="search-clear"
-          onClick={onClear}
-          aria-label="Очистить поиск"
-          title="Очистить поиск"
-        >
-          <Icon name="x" size={16} />
-        </button>
-      )}
-    </label>
-  );
-}
 const params = new URLSearchParams(location.search);
 const requestedDate = params.get("date");
 if (
@@ -92,6 +141,34 @@ export const readHash = () => {
     return "";
   }
 };
+const deadlineFormat = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Europe/Moscow", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+});
+
+function Deadline({ event, compact = false }: { event: EventRecord; compact?: boolean }) {
+  const deadline = event.registrationDeadline;
+  const remaining = deadline ? Date.parse(deadline) - Date.now() : 0;
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    if (remaining <= 0) return;
+    // Browser timers use a signed 32-bit delay. Recheck distant deadlines in stages.
+    const timer = window.setTimeout(() => refresh(value => value + 1), Math.min(remaining, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [remaining]);
+  if (!deadline) return null;
+  const closed = remaining <= 0;
+  const application = takesApplications(event.type);
+  return (
+    <p className={closed ? "event-deadline muted" : "event-deadline"}>
+      {closed ? (application ? "Приём заявок завершён" : "Регистрация закрыта")
+        : (application ? "Заявки до" : "Регистрация до")}
+      {(!closed || !compact) && <time dateTime={deadline}>
+        {closed ? " · " : " "}{compact ? deadlineFormat.format(new Date(deadline)) : dateText(deadline)}&nbsp;МСК
+      </time>}
+    </p>
+  );
+}
+
 export function EventCard({
   event: e,
   open,
@@ -112,9 +189,8 @@ export function EventCard({
           <span>{month}</span>
         </time>
         <span className="meta">
-          {e.type}
-          <br />
-          {e.city === "Онлайн" ? e.format : `${e.city} · ${e.format}`}
+          {e.type && <>{e.type}<br /></>}
+          {e.city}
         </span>
       </div>
       <button className="event-open" onClick={() => open(e.id)}>
@@ -130,6 +206,10 @@ export function EventCard({
         )}
         {e.coverUrl && <h3 className="title-card">{e.title}</h3>}
       </button>
+      {e.topics.length > 0 && <div className="event-tags">
+        {e.topics.map(topic => <a className="event-tag" key={topic} href={`/events?topic=${encodeURIComponent(topic)}`}>{topic}</a>)}
+      </div>}
+      <Deadline event={e} compact />
       <div className="event-bottom">
         <span>{priceText(e)}</span>
         <span>
@@ -148,21 +228,26 @@ export function Detail({
   id,
   close,
   bot,
+  onBookmarkChange,
 }: {
   id: string;
   close: () => void;
   bot: string;
+  onBookmarkChange?: (event: EventRecord, saved: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     [event, setEvent] = useState<EventRecord>(),
     [error, setError] = useState(""),
+    [saving, setSaving] = useState(false),
+    [login, setLogin] = useState(false),
+    [saveError, setSaveError] = useState(""),
     [bookmarked, setBookmarked] = useState(false);
   useEffect(() => {
     ref.current?.showModal();
     let active = true;
-    api<EventRecord>(`/api/events/${encodeURIComponent(id)}`)
+    api<EventRecord & { bookmarked: boolean }>(`/api/events/${encodeURIComponent(id)}`)
       .then((e) => {
-        if (active) setEvent(e);
+        if (active) { setEvent(e); setBookmarked(e.bookmarked); }
       })
       .catch((e) => {
         if (active) setError(e.message);
@@ -171,20 +256,26 @@ export function Detail({
       active = false;
     };
   }, [id]);
-  useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem("flux-bookmarks") || "[]");
-    setBookmarked(Array.isArray(saved) && saved.includes(id));
-  }, [id]);
-  function toggleBookmark() {
-    const saved = JSON.parse(localStorage.getItem("flux-bookmarks") || "[]");
-    const bookmarks = Array.isArray(saved)
-      ? saved.filter((value) => typeof value === "string")
-      : [];
-    const next = bookmarks.includes(id)
-      ? bookmarks.filter((value) => value !== id)
-      : [...bookmarks, id];
-    localStorage.setItem("flux-bookmarks", JSON.stringify(next));
-    setBookmarked(next.includes(id));
+  async function toggleBookmark(afterLogin = false) {
+    if (!event || saving) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const result = await api<{ bookmarked: boolean }>(
+        `/api/bookmarks/${encodeURIComponent(id)}`, bookmarked ? "DELETE" : "PUT",
+      );
+      if (afterLogin) {
+        location.assign("/profile");
+        return;
+      }
+      setBookmarked(result.bookmarked);
+      onBookmarkChange?.(event, result.bookmarked);
+    } catch (error) {
+      if ((error as { status?: number }).status === 401) setLogin(true);
+      else setSaveError((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
   }
   return (
     <dialog ref={ref} onClose={close} aria-label="Мероприятие">
@@ -203,8 +294,8 @@ export function Detail({
       ) : (
         <>
           <div className="event-tags" aria-label="Категории мероприятия">
-            <span className="event-tag">{event.type}</span>
-            <span className="event-tag">{event.topic}</span>
+            {event.type && <span className="event-tag">{event.type}</span>}
+            {event.topics.map(topic => <span key={topic} className="event-tag">{topic}</span>)}
           </div>
           <h2 className="title-section">{event.title}</h2>
           <div className="detail-facts">
@@ -213,9 +304,8 @@ export function Detail({
               {event.endsAt && <><br /><span className="muted">До {dateText(event.endsAt)} МСК</span></>}
             </div>
             <div>
-              {event.city} · {event.format}
-              <br />
-              {event.address}
+              {event.city}
+              {event.address && <><br />{event.address}</>}
             </div>
             <div>
               {event.organizer && (
@@ -224,6 +314,7 @@ export function Detail({
             </div>
             <div>{priceText(event)}</div>
           </div>
+          <Deadline event={event} />
           <p className="detail-copy">{event.description}</p>
           {event.program && (
             <>
@@ -232,9 +323,14 @@ export function Detail({
             </>
           )}
           <div className="actions">
-            {event.registrationUrl && (
+            {event.recordingUrl && (
+              <a className="primary" href={event.recordingUrl} target="_blank" rel="noopener noreferrer">
+                Смотреть запись <Icon name="arrow-up-right" />
+              </a>
+            )}
+            {event.registrationUrl && event.registrationUrl !== event.recordingUrl && (
               <a
-                className="primary"
+                className={event.recordingUrl ? undefined : "primary"}
                 href={event.registrationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -246,12 +342,13 @@ export function Detail({
               className="bookmark-action"
               type="button"
               aria-pressed={bookmarked}
-              onClick={toggleBookmark}
+              disabled={saving}
+              onClick={() => void toggleBookmark()}
             >
               <Icon name="bookmark" size={18} />
               {bookmarked ? "В закладках" : "Добавить в закладки"}
             </button>
-            {bot && (
+            {bot && Date.parse(event.startsAt) > Date.now() && (
               <a
                 href={`https://t.me/${bot}?start=event_${event.id}`}
                 target="_blank"
@@ -261,6 +358,11 @@ export function Detail({
               </a>
             )}
           </div>
+          {saveError && <p role="alert" className="error">{saveError}</p>}
+          {login && <AuthModal open onClose={() => setLogin(false)} onSuccess={() => {
+            setLogin(false);
+            void toggleBookmark(true);
+          }} />}
         </>
       )}
     </dialog>
@@ -272,12 +374,15 @@ export function Afisha() {
       ? (params.get("view") as View)
       : "list",
   );
-  const [filters, setFilters] = useState<Filters>(
-    () =>
-      Object.fromEntries(
-        Object.keys(empty).map((k) => [k, params.get(k) || ""]),
-      ) as Filters,
-  );
+  const [filters, setFilters] = useState<Filters>(() => {
+    const initial = Object.fromEntries(Object.keys(empty).map(k => [k, params.get(k) || ""])) as Filters;
+    if (initial.type === "Встреча") initial.type = "Митап";
+    if (initial.city === "Онлайн") initial.format = "Онлайн";
+    if (initial.format === "Онлайн") initial.city = "";
+    const requested = initial.topic.replace("Брендинг и графика", "Графический дизайн,Брендинг").replace("UX и продукт", "UX/UI и продукт").split(",");
+    initial.topic = topics.filter(t => requested.includes(t)).slice(0, 3).join(",");
+    return initial;
+  });
   const [events, setEvents] = useState<EventRecord[]>([]),
     [preferences, setPreferences] = useState<UserPreferences | null>(null),
     [error, setError] = useState(""),
@@ -332,39 +437,33 @@ export function Afisha() {
     );
   }, [filters, view]);
   const update = (key: keyof Filters, value: string) => {
-    setFilters((f) => ({ ...f, [key]: value }));
+    setFilters(f => {
+      const next = { ...f, [key]: value };
+      if (key === "format" && value === "Онлайн") next.city = "";
+      if (key === "city" && value && next.format === "Онлайн") next.format = "";
+      return next;
+    });
     if (key === "date" && value) setMonth(value.slice(0, 7));
   };
   const reset = () => setFilters({ ...empty });
+  const selectedTopics = filters.topic.split(",");
   const base = events
+    .filter(e => !filters.topic || e.topics.some(topic => selectedTopics.includes(topic)))
     .filter((e) =>
-      (["city", "topic", "type", "format", "cost"] as const).every(
+      (["city", "type", "format", "cost"] as const).every(
         (k) => !filters[k] || e[k] === filters[k],
       ),
     )
     .filter(
       (e) =>
         !filters.q ||
-        [e.title, e.organizer, e.description, e.topic, e.city, e.address, e.type]
+        [e.title, e.organizer, e.description, ...e.topics, e.city, e.address, e.type]
           .join(" ")
           .toLocaleLowerCase("ru")
           .includes(filters.q.toLocaleLowerCase("ru")),
     );
-  let shown = base.filter(
-    (e) =>
-      !filters.date ||
-      (dateKey(e.startsAt) <= filters.date &&
-        dateKey(e.endsAt || e.startsAt) >= filters.date),
-  );
-  const [year, m] = month.split("-").map(Number),
-    days = new Date(Date.UTC(year, m, 0)).getUTCDate(),
-    offset = (new Date(Date.UTC(year, m - 1, 1)).getUTCDay() + 6) % 7;
-  if (view === "calendar" && !filters.date)
-    shown = shown.filter(
-      (e) =>
-        dateKey(e.startsAt) <= `${month}-${days}` &&
-        dateKey(e.endsAt || e.startsAt) >= `${month}-01`,
-    );
+  const period = filters.date || (view === "calendar" ? month : "");
+  let shown = base.filter(event => !period || inPeriod(event, period));
   if (view === "list" && (preferences?.city || preferences?.interests?.length)) {
     const preferredCity = preferences.city?.trim().toLocaleLowerCase("ru");
     const preferredTopics = new Set(
@@ -372,14 +471,14 @@ export function Afisha() {
     );
     const score = (event: EventRecord) =>
       (preferredCity && event.city.toLocaleLowerCase("ru") === preferredCity ? 2 : 0) +
-      (preferredTopics.has(event.topic.toLocaleLowerCase("ru")) ? 2 : 0);
+      (event.topics.some(topic => preferredTopics.has(topic.toLocaleLowerCase("ru"))) ? 2 : 0);
     shown = shown.slice().sort((a, b) =>
       score(b) - score(a) || a.startsAt.localeCompare(b.startsAt),
     );
   }
   const cities = [
     ...new Set([
-      ...events.map((e) => e.city),
+      ...events.filter(e => e.format !== "Онлайн").map(e => e.city),
       ...(filters.city ? [filters.city] : []),
     ]),
   ].sort();
@@ -389,33 +488,15 @@ export function Afisha() {
     values: string[],
     labels?: string[],
   ) => (
-    <label>
-      {label}
-      <select
-        value={filters[key]}
-        onChange={(e) => update(key, e.target.value)}
-      >
-        <option value="">Все</option>
-        {values.map((v, i) => (
-          <option key={v} value={v}>
-            {labels?.[i] || v}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Dropdown label={label} values={["", ...values]} labels={["Все", ...(labels ?? values)]}
+      value={filters[key]} onChange={value => update(key, value)} limit={key === "topic" ? 3 : undefined} />
   );
-  function changeMonth(delta: number) {
-    setMonth(
-      dateKey(new Date(Date.UTC(year, m - 1 + delta, 1, 12))).slice(0, 7),
-    );
-    update("date", "");
-  }
   return (
     <>
       <a className="skip" href="#content">
         К мероприятиям
       </a>
-      <Header view={view} onNavigate={setView} />
+      <Header />
       <main id="content">
         <section className="hero">
           <h1>
@@ -426,16 +507,10 @@ export function Afisha() {
         </section>
         <section className="workspace" aria-label={names[view]}>
           <form className="filters" onSubmit={(e) => e.preventDefault()}>
-            <SearchField
-              value={filters.q}
-              onChange={(value) => update("q", value)}
-              onClear={() => update("q", "")}
-              label="Поиск мероприятий"
-              placeholder="Название, тема или организатор"
-            />
+            {filters.q && <button type="button" onClick={() => update("q", "")}>{filters.q} ×</button>}
             <div className="filter-row">
               {select("city", "Город", cities)}
-              {select("topic", "Направление", topics)}
+              {select("topic", "Направления", topics)}
               {select("type", "Тип", types)}
               {select("format", "Формат", ["Онлайн", "Офлайн"])}
               {select(
@@ -457,67 +532,16 @@ export function Afisha() {
               </button>
             </div>
           </form>
+          <div className="events-toolbar">
+            <p role="status" aria-live="polite" className="result-count">
+              {loading ? "Загружаем мероприятия…" : error || `Мероприятий: ${shown.length}`}
+            </p>
+            <ViewSwitch view={view} onChange={setView} />
+          </div>
           {view === "calendar" && (
-            <>
-              <div className="calendar-toolbar">
-                <button
-                  onClick={() => changeMonth(-1)}
-                  aria-label="Предыдущий месяц"
-                >
-                  Раньше
-                </button>
-                <h2 className="title-subsection">
-                  {new Intl.DateTimeFormat("ru-RU", {
-                    month: "long",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  }).format(new Date(`${month}-01T12:00:00Z`))}
-                </h2>
-                <button
-                  onClick={() => changeMonth(1)}
-                  aria-label="Следующий месяц"
-                >
-                  Позже
-                </button>
-              </div>
-              <div className="calendar-grid">
-                {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
-                  <div className="weekday" key={d}>
-                    {d}
-                  </div>
-                ))}
-                {Array.from({ length: offset }, (_, i) => (
-                  <div className="blank" key={`blank${i}`} />
-                ))}
-                {Array.from({ length: days }, (_, i) => {
-                  const key = `${month}-${String(i + 1).padStart(2, "0")}`,
-                    count = base.filter(
-                      (e) =>
-                        dateKey(e.startsAt) <= key && dateKey(e.endsAt || e.startsAt) >= key,
-                    ).length;
-                  return (
-                    <button
-                      key={key}
-                      className="calendar-day"
-                      aria-label={`${key}, мероприятий: ${count}`}
-                      aria-pressed={filters.date === key}
-                      onClick={() =>
-                        update("date", filters.date === key ? "" : key)
-                      }
-                    >
-                      {i + 1}
-                      {count > 0 && <small>{count} соб.</small>}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
+            <EventCalendar events={base} month={month} onMonth={setMonth}
+              date={filters.date} onDate={value => update("date", value)} />
           )}
-          <p role="status" aria-live="polite" className="result-count">
-            {loading
-              ? "Загружаем мероприятия…"
-              : error || `Мероприятий: ${shown.length}`}
-          </p>
           {error ? (
             <button onClick={() => setRetry((r) => r + 1)}>
               Повторить загрузку

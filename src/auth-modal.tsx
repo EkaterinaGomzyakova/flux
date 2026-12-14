@@ -1,16 +1,20 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 
+const photo = (name: string) => ({ backgroundImage: `url(/event-placeholders/${name}.png)` });
+const scene = (column: number, row: number) => ({
+  ...photo("design-scenes"),
+  backgroundSize: "200% 400%",
+  backgroundPosition: `${column * 100}% ${row * 100 / 3}%`,
+});
 const authCovers = [
-  "/event-placeholders/motion-gallery.png",
-  "/event-placeholders/soft-exhibition.png",
-  "/event-placeholders/studio-talk.png",
-  "/event-placeholders/talk-side.png",
-  "/event-placeholders/workshop-overhead.png",
-  "/event-placeholders/exhibition-overhead.png",
+  photo("motion-gallery"), scene(0, 0), photo("soft-exhibition"), scene(1, 1),
+  photo("studio-talk"), scene(0, 2), scene(1, 0), photo("workshop-overhead"),
+  scene(1, 2), photo("talk-side"), scene(0, 3), photo("exhibition-overhead"),
+  scene(0, 1), scene(1, 3),
 ];
 
-export function AuthModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AuthModal({ open, onClose, onSuccess }: { open: boolean; onClose: () => void; onSuccess: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -18,7 +22,10 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      setMessage("");
+      dialog.showModal();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -43,12 +50,10 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
           const error = await response.json().catch(() => ({}));
           throw new Error(error.error || "Не удалось войти");
         }
-        window.location.href = "/profile";
+        onSuccess();
         return;
       }
-      // The mail provider can be connected to this single email-only action.
-      await new Promise((resolve) => window.setTimeout(resolve, 250));
-      setMessage("Ссылка для входа отправлена на вашу почту.");
+      throw new Error("Вход по ссылке пока недоступен.");
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
@@ -69,34 +74,24 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
       <button type="button" className="close" aria-label="Закрыть" onClick={close}>
         <Icon name="x" />
       </button>
-      <div className="auth-visual" aria-hidden="true">
-        <div className="auth-orbit">
-          {Array.from({ length: 8 }, (_, index) => (
-            <img
+      <div className="auth-visual">
+        <div className="auth-orbit" aria-hidden="true">
+          {authCovers.map((cover, index) => (
+            <span
               key={index}
-              className={`auth-orbit-card orbit-card-${index + 1}`}
-              src={authCovers[index % authCovers.length]}
-              alt=""
+              className="auth-orbit-card"
+              style={{ ...cover, transform: `translate(-50%, -50%) rotateY(${index / authCovers.length}turn) translateZ(38cqw) rotateY(90deg)` }}
             />
           ))}
         </div>
-        <div className="auth-visual-fade" />
       </div>
-      {message ? (
-        <>
-          <h2 id="auth-title">Проверьте почту</h2>
-          <p className="auth-success" role="status">{message}</p>
-        </>
-      ) : (
-        <>
-          <h2 id="auth-title">Войти или зарегистрироваться</h2>
-          <form className="form-stack" onSubmit={submit}>
-            <label>Почта<input name="email" type="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} /></label>
-            <button className="primary" disabled={busy}>Продолжить</button>
-          </form>
-          <p className="auth-local-note">Продолжая, вы соглашаетесь с политикой конфиденциальности.</p>
-        </>
-      )}
+      <h2 id="auth-title">Войти или зарегистрироваться</h2>
+      <form className="form-stack" onSubmit={submit}>
+        <label>Почта<input name="email" type="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} /></label>
+        {message && <p className="error" role="alert">{message}</p>}
+        <button className="primary" disabled={busy}>Продолжить</button>
+      </form>
+      <p className="auth-policy"><a href="/privacy" target="_blank" rel="noopener noreferrer">Политика в отношении обработки персональных данных</a></p>
     </dialog>
   );
 }

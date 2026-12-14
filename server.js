@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { database, createStore } from "./lib/store.js";
 import { verifyPassword, hashPassword, tokenHash } from "./lib/auth.js";
-import { validateEvent, selectEvents, calendarFile } from "./lib/events.js";
+import { eventActiveUntil, venueAddress, eventTopics, validateEvent, selectEvents, calendarFile } from "./lib/events.js";
 import { listOrganizers, organizerEvents } from "./lib/organizers.js";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -18,6 +18,11 @@ export function createApp({
 } = {}) {
   if (!/^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/.test(passwordHash || ""))
     throw new Error("Set ADMIN_PASSWORD_HASH (npm run password)");
+  const publicEvent = ({ contactEmail, channelRequested, recordingUrl, ...event }) => ({
+    ...event,
+    address: venueAddress(event),
+    ...(recordingUrl && Date.parse(eventActiveUntil(event)) <= Date.now() ? { recordingUrl } : {}),
+  });
   adminEmail = adminEmail.trim().toLowerCase();
   const store = createStore(pool);
   return http.createServer(async (req, res) => {
@@ -91,8 +96,42 @@ export function createApp({
         });
       if (path === "/api/collections" && req.method === "GET") {
         const rows = (await pool.query("SELECT id,data FROM admin_collections WHERE data->>'status'='published' ORDER BY created_at DESC")).rows;
-        const allEvents = await store.all();
+        const allEvents = (await store.all()).filter(e => e.status === "published").map(publicEvent);
         return json(200, rows.map((row) => ({ id: row.id, ...row.data, events: (row.data.eventIds || []).map((id) => allEvents.find((event) => event.id === id)).filter(Boolean) })));
+      }
+      if (path === "/api/search" && req.method === "GET") {
+        const normalize = text => text.toLocaleLowerCase("ru").replaceAll("ё", "е");
+        const query = normalize(url.searchParams.get("q") || "").trim().slice(0, 120);
+        if (!query) return json(200, []);
+        const words = query.split(/\s+/);
+        const matches = (...fields) => {
+          const text = normalize(fields.join(" "));
+          return words.every(word => text.includes(word));
+        };
+        const [events, collections, tags] = await Promise.all([
+          store.all(),
+          pool.query("SELECT id,data FROM admin_collections WHERE data->>'status'='published'"),
+          pool.query("SELECT name FROM interest_tags ORDER BY position"),
+        ]);
+        const results = [];
+        const add = (group, title, href, note) => results.push({ group, title, href, note });
+        for (const { name } of listOrganizers(events)) {
+          if (matches(name)) add("Организаторы", name, "/organizers?name=" + encodeURIComponent(name));
+        }
+        for (const { id, data } of collections.rows) {
+          if (matches(data.title, data.description)) add("Подборки", data.title, "/collections/" + encodeURIComponent(id));
+        }
+        for (const { name } of tags.rows) {
+          if (matches(name)) add("Направления", name, "/events?topic=" + encodeURIComponent(name));
+        }
+        const published = events.filter(e => e.status === "published" &&
+          matches(e.title, e.organizer, e.city, e.address, e.type, e.format, ...eventTopics(e), e.description, e.program));
+        published.sort((a, b) => Number(matches(b.title)) - Number(matches(a.title)) || a.startsAt.localeCompare(b.startsAt));
+        for (const e of published) {
+          const date = new Date(e.startsAt).toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" });
+          add("Мероприятия", e.title, "/events#event=" + encodeURIComponent(e.id), date + " · " + e.city);
+        }
+        return json(200, results);
       }
       if (path === "/api/tags" && req.method === "GET") {
         const tags = (await pool.query("SELECT slug,name FROM interest_tags ORDER BY position")).rows;
@@ -192,6 +231,25 @@ export function createApp({
           tokenHash(token),
         ]);
       }
+      const bookmark = path.match(/^\/api\/bookmarks(?:\/([a-zA-Z0-9-]+))?$/);
+      if (bookmark) {
+        if (!editableMember) throw fail(401, "Войдите, чтобы сохранить мероприятие");
+        const userId = editableMember.id;
+        const eventId = bookmark[1];
+        if (!eventId && req.method === "GET")
+          return json(200, (await store.bookmarks(userId)).map(publicEvent));
+        if (eventId && req.method === "PUT") {
+          const event = await store.get(eventId);
+          if (event?.status !== "published") throw fail(404, "Мероприятие недоступно");
+          await pool.query("INSERT INTO bookmarks(user_id,event_id) VALUES($1,$2) ON CONFLICT DO NOTHING", [userId, eventId]);
+          return json(200, { bookmarked: true });
+        }
+        if (eventId && req.method === "DELETE") {
+          await pool.query("DELETE FROM bookmarks WHERE user_id=$1 AND event_id=$2", [userId, eventId]);
+          return json(200, { bookmarked: false });
+        }
+        throw fail(405, "Метод не поддерживается");
+      }
       if (path === "/api/profile" && req.method === "GET")
         return json(200, profile);
       if (path === "/api/logout" && req.method === "POST") {
@@ -218,7 +276,7 @@ export function createApp({
           (await pool.query("SELECT name FROM interest_tags ORDER BY position")).rows.map((row) => row.name),
         );
         const interests = Array.isArray(value.interests)
-          ? [...new Set(value.interests.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => allowedTags.has(item)))].slice(0, 10)
+          ? [...new Set(value.interests.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => allowedTags.has(item)))]
           : [];
         const avatarUrl = typeof value.avatarUrl === "string" && /^\/uploads\/[a-f0-9]{32}\.(png|jpg|webp)$/.test(value.avatarUrl) ? value.avatarUrl : (editableMember.avatar_url || "");
         await pool.query("UPDATE users SET name=$2, city=$3, interests=$4, avatar_url=$5 WHERE id=$1", [
@@ -254,6 +312,10 @@ export function createApp({
         if (login !== localEmail)
           throw fail(403, `Для локального входа используйте ${localEmail}`);
         await revoke();
+        await pool.query(
+          "INSERT INTO users(id,login,name,password_hash) VALUES($1,$2,$3,$4) ON CONFLICT (login) DO NOTHING",
+          [randomBytes(12).toString("hex"), adminEmail, "Администратор", passwordHash],
+        );
         const id = randomBytes(32).toString("hex");
         await pool.query("INSERT INTO admin_sessions(token_hash,expires_at) VALUES($1,$2)", [tokenHash(id), new Date(Date.now() + 8 * 3600000)]);
         setCookie(id);
@@ -383,15 +445,16 @@ export function createApp({
           });
         }
       }
+      if (["/api/event-proposals", "/api/event-proposals/upload"].includes(path) && !editableMember)
+        throw fail(401, "Войдите, чтобы предложить мероприятие");
       if (path === "/api/event-proposals/upload" && req.method === "POST")
         return await uploadCover();
       if (path === "/api/event-proposals" && req.method === "POST") {
         let event;
         const input = await body();
         try {
-          if (typeof input.contactEmail !== "string" || !input.contactEmail.trim())
-            throw new Error("Укажите почту для ответа");
-          event = validateEvent({ ...input, status: "draft" });
+          event = validateEvent({ ...input, contactEmail: editableMember.login, status: "draft", recordingUrl: "", channelRequested: false });
+          event.createdBy = editableMember.id;
         } catch (error) {
           throw fail(400, error.message);
         }
@@ -452,7 +515,7 @@ export function createApp({
         }
         if (path === "/api/admin/submissions" && req.method === "GET") {
           const rows = (await pool.query("SELECT id,data,status,created_at FROM event_submissions ORDER BY created_at DESC")).rows;
-          return json(200, rows.map((row) => ({ id: row.id, ...row.data, status: row.status, createdAt: row.created_at })));
+          return json(200, rows.map((row) => ({ ...row.data, topics: eventTopics(row.data), id: row.id, status: row.status, createdAt: row.created_at })));
         }
         const submissionMatch = path.match(/^\/api\/admin\/submissions\/([a-zA-Z0-9-]+)$/);
         if (submissionMatch && req.method === "PATCH") {
@@ -463,7 +526,7 @@ export function createApp({
           if (!result.rowCount) throw fail(404, "Заявка не найдена");
           if (status === "approved") {
             const row = result.rows[0];
-            const event = { ...row.data, id: randomBytes(12).toString("hex"), status: "published", createdBy: editableMember.id };
+            const event = { ...row.data, id: randomBytes(12).toString("hex"), status: "published", createdBy: row.data.createdBy };
             await store.insert(event);
           }
           return json(200, { ok: true });
@@ -487,6 +550,7 @@ export function createApp({
           }
           if (match) {
             const previous = await store.get(match[1]);
+            if (previous?.contactEmail) event.contactEmail = previous.contactEmail;
             if (previous?.createdBy) event.createdBy = previous.createdBy;
             if (!(await store.update(event)))
               throw fail(404, "Мероприятие не найдено");
@@ -512,13 +576,13 @@ export function createApp({
         if (!events.length) throw fail(404, "Организатор не найден");
         return json(200, {
           name: events[0].organizer.trim().replace(/\s+/g, " "),
-          events,
+          events: events.map(publicEvent),
         });
       }
       if (req.method === "GET" && path === "/api/events")
         return json(
           200,
-          selectEvents(await store.all(), Object.fromEntries(url.searchParams)),
+          selectEvents(await store.all(), Object.fromEntries(url.searchParams)).map(publicEvent),
         );
       const detail = path.match(/^\/api\/events\/([a-zA-Z0-9-]+)(\.ics)?$/);
       if (req.method === "GET" && detail) {
@@ -532,7 +596,10 @@ export function createApp({
           });
           return res.end(calendarFile(event));
         }
-        return json(200, event);
+        const bookmarked = editableMember && (await pool.query(
+          "SELECT 1 FROM bookmarks WHERE user_id=$1 AND event_id=$2", [editableMember.id, event.id],
+        )).rows.length > 0;
+        return json(200, { ...publicEvent(event), bookmarked: Boolean(bookmarked) });
       }
       if (
         req.method === "GET" &&
@@ -549,6 +616,7 @@ export function createApp({
           path === "/admin" ||
           path === "/profile" ||
           path === "/suggest" ||
+          path === "/privacy" ||
           path === "/collections" ||
           /^\/collections\/[a-zA-Z0-9-]+$/.test(path) ||
           path === "/settings" ||

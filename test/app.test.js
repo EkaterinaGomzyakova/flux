@@ -7,7 +7,7 @@ import { createApp } from "../server.js";
 import { migrate } from "../lib/store.js";
 import { hashPassword } from "../lib/auth.js";
 import { makePool } from "./database.js";
-import { validateEvent, selectEvents, calendarFile } from "../lib/events.js";
+import { types, validateEvent, selectEvents, calendarFile } from "../lib/events.js";
 import { personalSelection, reminderJobs } from "../lib/telegram.js";
 const input = {
   title: "Тест дизайна",
@@ -23,9 +23,43 @@ const input = {
   status: "published",
   registrationUrl: "https://example.com",
 };
+test("event types are unique, accepted and filterable", () => {
+  assert.equal(new Set(types).size, types.length);
+  assert.throws(() => validateEvent({ ...input, type: "Встреча" }));
+  const events = types.map(type => validateEvent({ ...input, type }));
+  for (const type of types) {
+    const matches = selectEvents(events, { type }, new Date("2030-05-01"));
+    assert.deepEqual(matches.map(event => event.type), [type]);
+  }
+});
+test("up to three topics match independently in filters, search and recommendations", () => {
+  const topics = ["ИИ", "Бизнес", "Типографика"];
+  const event = validateEvent({ ...input, topics });
+  const now = new Date("2030-05-31T12:00:00Z");
+  assert.deepEqual(event.topics, topics);
+  assert.throws(() => validateEvent({ ...input, topics: [...topics, "Мода"] }));
+  assert.throws(() => validateEvent({ ...input, topics: ["ИИ", "ИИ"] }));
+  assert.throws(() => validateEvent({ ...input, topics: ["unknown"] }));
+  assert.deepEqual(validateEvent({ ...input, topics: [] }).topics, []);
+  assert.equal(selectEvents([event], { topic: "Мода,Типографика" }, now).length, 1);
+  assert.equal(selectEvents([event], { topic: "Мода" }, now).length, 0);
+  assert.equal(selectEvents([event], { q: "бизнес" }, now).length, 1);
+  assert.equal(personalSelection([event], { topics: ["Типографика"] }, now).length, 1);
+});
+test("registration may close before or during the event, but never after it", () => {
+  const validate = registrationDeadline => validateEvent({ ...input, registrationDeadline });
+  assert.equal(validate("").registrationDeadline, "");
+  assert.equal(validate("2030-05-31T23:59+03:00").registrationDeadline, "2030-05-31T20:59:00.000Z");
+  assert.equal(validate(input.endsAt).registrationDeadline, validate(input.endsAt).endsAt);
+  assert.throws(() => validate("2030-06-01T21:01+03:00"), /Дедлайн/);
+  assert.throws(() => validate("2030-05-31"));
+  assert.throws(() => validateEvent({ ...input, endsAt: "", registrationDeadline: "2030-06-01T21:00Z" }), /Дедлайн/);
+});
 test("validation rejects unsafe links, reversed dates and invalid prices", () => {
   for (const change of [
     { registrationUrl: "javascript:alert(1)" },
+    { recordingUrl: "http://example.org/video" },
+    { recordingUrl: "https://user:pass@example.org/video" },
     { coverUrl: "http://example.com/a.jpg" },
     { endsAt: "2020-01-01T12:00:00Z" },
     { cost: "paid", price: -1 },
@@ -178,15 +212,22 @@ test("HTTP admin lifecycle, draft isolation, CSRF, durable data and logout", asy
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRZkAAAAASUVORK5CYII=",
       "base64",
     );
-    assert.equal((await fetch(url + "/api/event-proposals/upload", { method: "POST", body: "<svg>bad</svg>" })).status, 400);
-    const proposalUpload = await fetch(url + "/api/event-proposals/upload", { method: "POST", body: png });
+    assert.equal((await fetch(url + "/api/event-proposals/upload", { method: "POST", body: "<svg>bad</svg>" })).status, 401);
+    assert.equal((await send("/api/event-proposals", "POST", input)).status, 401);
+    const proposalUpload = await fetch(url + "/api/event-proposals/upload", { method: "POST", headers: { Cookie: cookie }, body: png });
     assert.equal(proposalUpload.status, 201);
     const proposalCover = (await proposalUpload.json()).url;
-    const proposal = await send("/api/event-proposals", "POST", { ...input, endsAt: "", contactEmail: "editor@example.com", coverUrl: proposalCover });
+    const proposal = await send("/api/event-proposals", "POST", { ...input, endsAt: "", registrationDeadline: input.startsAt, contactEmail: "editor@example.com", channelRequested: true, recordingUrl: "https://example.org/video", coverUrl: proposalCover }, cookie);
     assert.equal(proposal.status, 201);
     const proposalData = (await pool.query("SELECT data FROM event_submissions")).rows[0].data;
+    assert.equal(proposalData.contactEmail, "admin@flux.local");
+    assert.equal(proposalData.channelRequested, false);
+    assert.equal(proposalData.recordingUrl, "");
+    const [submission] = await (await send("/api/admin/submissions", "GET", null, cookie)).json();
+    assert.equal(submission.id, (await proposal.json()).id);
     assert.equal(proposalData.coverUrl, proposalCover);
     assert.equal(proposalData.endsAt, "");
+    assert.equal(proposalData.registrationDeadline, new Date(input.startsAt).toISOString());
     const upload = await fetch(url + "/api/admin/upload", {
       method: "POST",
       headers: { Cookie: cookie, "Content-Type": "image/png" },
@@ -217,6 +258,18 @@ test("HTTP admin lifecycle, draft isolation, CSRF, durable data and logout", asy
     );
     assert.equal(created.status, 201);
     const event = await created.json();
+    const recordingUrl = "https://example.org/recording";
+    const path = "/api/admin/events/" + event.id;
+    const upcoming = await send(path, "PUT", { ...input, recordingUrl }, cookie);
+    assert.equal((await upcoming.json()).recordingUrl, recordingUrl);
+    const readPublic = async () => (await send("/api/events/" + event.id)).json();
+    assert.equal((await readPublic()).recordingUrl, undefined);
+    const past = { ...input, startsAt: "2020-01-01T11:00:00Z", endsAt: "2020-01-01T12:00:00Z" };
+    await send(path, "PUT", { ...past, recordingUrl }, cookie);
+    assert.equal((await readPublic()).recordingUrl, recordingUrl);
+    await send(path, "PUT", { ...past, recordingUrl: "" }, cookie);
+    assert.equal((await readPublic()).recordingUrl, undefined);
+    await send(path, "PUT", { ...input, status: "draft" }, cookie);
     const adminProfile = await (await send("/api/profile", "GET", null, cookie)).json();
     assert.equal(event.createdBy, adminProfile.id);
     assert.equal((await send("/api/events/" + event.id)).status, 404);

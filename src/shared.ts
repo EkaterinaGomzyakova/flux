@@ -1,54 +1,41 @@
+import catalog from "../lib/topics.json";
 export interface EventRecord {
   id: string;
+  createdBy?: string;
   title: string;
   organizer: string;
   contactEmail?: string;
+  channelRequested?: boolean;
   city: string;
   address: string;
   description: string;
   program: string;
   registrationUrl: string;
+  registrationDeadline?: string;
+  recordingUrl?: string;
   coverUrl: string;
   startsAt: string;
   endsAt: string;
-  topic: string;
+  topics: string[];
   type: string;
   format: string;
   status: "draft" | "published";
   cost: "free" | "paid";
-  price: number;
+  price: number | null;
 }
 export const organizerHref = (name: string) =>
   `/organizers?name=${encodeURIComponent(name)}`;
-export const topics = [
-  "ИИ",
-  "UX и продукт",
-  "Брендинг и графика",
-  "Бизнес",
-  "Образование",
-  "Искусство",
-  "Нетворкинг",
-  "Карьера",
-  "Архитектура и среда",
-  "Типографика",
-  "Промышленный дизайн",
-  "Мода",
-  "Геймдизайн",
-];
-export const topicIcons = [
-  "spark", "layers", "palette", "briefcase", "bookmark", "edit", "users",
-  "arrow-up-right", "calendar", "search", "plus", "user", "telegram",
-] as const;
-export const types = [
-  "Лекция",
-  "Воркшоп",
-  "Встреча",
-  "Конференция",
-  "Выставка",
-  "День открытых дверей",
-  "Фестиваль",
-  "Интенсив",
-];
+export const topics = Object.values(catalog);
+const icons = {
+  "graphic-design": "shapes", "ux-product": "layers", branding: "tag", typography: "type",
+  art: "palette", career: "arrow-up-right", networking: "users", ai: "spark",
+  illustration: "edit", "motion-3d": "cube", "design-management": "hierarchy",
+  education: "book", "architecture-environment": "building", "industrial-design": "ruler",
+  "game-design": "gamepad", business: "briefcase",
+} as const;
+export const topicIcons = (Object.keys(catalog) as (keyof typeof catalog)[]).map(slug => icons[slug]);
+export { default as types } from "../lib/event-types.json";
+export const takesApplications = (type?: string) => type === "Конкурс" || type === "Опен-колл";
 export const dateKey = (value: string | Date) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(
     new Date(value),
@@ -67,7 +54,7 @@ export const dateText = (value: string) =>
 export const priceText = (e: EventRecord) =>
   e.cost === "free"
     ? "Бесплатно"
-    : `${Number(e.price).toLocaleString("ru-RU", {
+    : e.price == null ? "Платно" : `${Number(e.price).toLocaleString("ru-RU", {
         maximumFractionDigits: 0,
       })} ₽`;
 export async function api<T>(

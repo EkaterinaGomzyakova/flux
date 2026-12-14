@@ -1,7 +1,7 @@
 import { Bot, InlineKeyboard } from "grammy";
 import { database, createStore } from "../lib/store.js";
 import { personalSelection, telegramText } from "../lib/telegram.js";
-import { topics } from "../lib/events.js";
+import catalog from "../lib/topics.json" with { type: "json" };
 if (!process.env.TELEGRAM_BOT_TOKEN) throw new Error("Set TELEGRAM_BOT_TOKEN");
 const pool = database(),
   store = createStore(pool),
@@ -60,11 +60,11 @@ bot.command("settings", async (ctx) => {
   await ensure(ctx);
   const u = await user(ctx);
   const keyboard = new InlineKeyboard();
-  topics.forEach((topic, i) =>
+  Object.entries(catalog).forEach(([slug, topic]) =>
     keyboard
       .text(
         `${u.preferences.topics?.includes(topic) ? "✓ " : ""}${topic}`,
-        `topic:${i}`,
+        `topic:${slug}`,
       )
       .row(),
   );
@@ -89,9 +89,9 @@ bot.command("city", async (ctx) => {
   await preferences(ctx, { city: city.toLowerCase() === "все" ? "" : city });
   await ctx.reply("Город сохранён. /settings");
 });
-bot.callbackQuery(/^topic:(\d+)$/, async (ctx) => {
-  const topic = topics[Number(ctx.match[1])];
-  if (!topic) return ctx.answerCallbackQuery();
+bot.callbackQuery(/^topic:([a-z0-9-]+)$/, async (ctx) => {
+  const topic = catalog[ctx.match[1]];
+  if (typeof topic !== "string") return ctx.answerCallbackQuery("Откройте настройки заново");
   await ensure(ctx);
   const u = await user(ctx),
     selected = u.preferences.topics || [];

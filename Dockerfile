@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY tsconfig.json vite.config.js index.html ./
+COPY lib/topics.json lib/event-types.json ./lib/
 COPY src ./src
 COPY public ./public
 RUN npm run build

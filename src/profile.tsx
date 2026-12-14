@@ -17,6 +17,7 @@ export function Profile() {
     ),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
+    [bookmarkError, setBookmarkError] = useState(""),
     [bookmarkedEvents, setBookmarkedEvents] = useState<EventRecord[]>([]),
     [createdEvents, setCreatedEvents] = useState<EventRecord[]>([]),
     [detail, setDetail] = useState(""),
@@ -31,22 +32,19 @@ export function Profile() {
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => {
-    if (!account) return;
+    if (!account || location.pathname !== "/profile") return;
     let active = true;
-    const saved = JSON.parse(localStorage.getItem("flux-bookmarks") || "[]");
-    const ids = new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : []);
+    api<EventRecord[]>("/api/bookmarks")
+      .then(events => { if (active) setBookmarkedEvents(events); })
+      .catch(error => { if (active) setBookmarkError(error.message); });
     api<EventRecord[]>("/api/events")
-      .then((events) => {
-        if (active) {
-          setBookmarkedEvents(events.filter((event) => ids.has(event.id)));
-          setCreatedEvents(events.filter((event) => (event as EventRecord & { createdBy?: string }).createdBy === account.id || event.organizer === account.name));
-        }
+      .then(events => {
+        if (active) setCreatedEvents(events.filter(event => event.createdBy === account.id));
       })
-      .catch(() => {
-        if (active) setBookmarkedEvents([]);
-      });
+      .catch(error => { if (active) setMessage(error.message); });
     return () => { active = false; };
   }, [account]);
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -186,7 +184,8 @@ export function Profile() {
                   <button type="button" aria-pressed={collection === "saved"} onClick={() => setCollection("saved")}>Сохранённые · {bookmarkedEvents.length}</button>
                   <button type="button" aria-pressed={collection === "created"} onClick={() => setCollection("created")}>Созданные · {createdEvents.length}</button>
                 </div>
-                {collection === "saved" && bookmarkedEvents.length ? (
+                {collection === "saved" && bookmarkError ? <p role="alert">{bookmarkError}</p>
+                  : collection === "saved" && bookmarkedEvents.length ? (
                   <div className="events-grid profile-events-grid">{bookmarkedEvents.map((event) => <EventCard event={event} open={setDetail} key={event.id} />)}</div>
                 ) : collection === "created" && createdEvents.length ? (
                   <div className="events-grid profile-events-grid">{createdEvents.map((event) => <EventCard event={event} open={setDetail} key={event.id} />)}</div>
@@ -270,7 +269,11 @@ export function Profile() {
           </section>
         )}
       </main>
-      {detail && <Detail id={detail} bot="" close={() => setDetail("")} />}
+      {detail && <Detail id={detail} bot="" close={() => setDetail("")}
+        onBookmarkChange={(event, saved) => setBookmarkedEvents(previous => {
+          const others = previous.filter(item => item.id !== event.id);
+          return saved ? [...others, event].sort((a,b) => a.startsAt.localeCompare(b.startsAt)) : others;
+        })} />}
     </>
   );
 }

@@ -57,9 +57,8 @@
   --font-weight-display: var(--font-weight-h1);
   --font-weight-logo: 800;
   --font-variation-body: normal;
-  --font-variation-display: normal;
   --tracking-body: normal;
-  --tracking-display: -0.01em;
+  --tracking-display: -0.045em;
   --tracking-logo: -0.075em;
   --tracking-date: normal;
   --tracking-label: 0.125em;
@@ -74,19 +73,18 @@
   --text-small: 0.875rem;
   --text-base: 1rem;
   --text-lead: 1.125rem;
-  --text-display: clamp(3.5rem, 7.5vw, 7rem);
-  --text-h1: clamp(2rem, 5vw, 3.5rem);
-  --text-h2: clamp(1.75rem, 3vw, 1.875rem);
-  --text-h3: clamp(1.25rem, 2.4vw, 1.5rem);
-  --text-h4: 1.375rem;
-  --text-h5: 1.125rem;
-  --text-h6: 1rem;
+  --text-h1: clamp(2rem, 8vw, 7rem);
+  --text-h2: clamp(1.5rem, 2.65vw, 2.25rem);
+  --text-h3: clamp(1.25rem, 2vw, 1.5rem);
+  --text-h4: clamp(1.125rem, 1.8vw, 1.375rem);
+  --text-h5: var(--text-lead);
+  --text-h6: var(--text-base);
   --text-section: var(--text-h2);
   --text-card: var(--text-h4);
-  --text-poster: clamp(1.375rem, 2vw, 1.75rem);
-  --text-poster-featured: clamp(1.75rem, 3vw, 2.5rem);
-  --text-list: clamp(1.625rem, 4vw, 3.25rem);
-  --text-date: 3.625rem;
+  --text-poster: var(--text-h4);
+  --text-poster-featured: var(--text-h2);
+  --text-list: clamp(1.5rem, 4vw, 3.25rem);
+  --text-date: clamp(2.75rem, 5vw, 3.625rem);
   --text-logo: 2.5rem;
 
   --space-1: 4px;
@@ -149,12 +147,14 @@
   text-wrap: pretty;
 }
 h1 {
-  font-size: var(--text-display);
+  font-size: var(--text-h1);
+  letter-spacing: var(--tracking-display);
   font-weight: var(--font-weight-display);
   line-height: var(--leading-display);
 }
 h2,
 .title-section {
+  letter-spacing: -.03em;
   font-size: var(--text-h2);
   font-weight: var(--font-weight-h2);
 }
@@ -197,22 +197,10 @@ small {
   font-size: var(--text-list);
   margin: 0;
 }
-h1 {
-  font-weight: var(--font-weight-display);
-  font-variation-settings: var(--font-variation-display);
-  letter-spacing: var(--tracking-display);
-}
-
-@media (max-width: 1000px) {
-  :root {
-    --text-poster: 1.625rem;
-  }
-}
 @media (max-width: 600px) {
   :root {
     --page-gutter: var(--space-5);
-    --text-display: clamp(2rem, 9vw, 3rem);
-    --text-poster: 1.5rem;
+    --text-h1: clamp(2rem, 10vw, 3rem);
     --text-logo: 2.25rem;
   }
 }

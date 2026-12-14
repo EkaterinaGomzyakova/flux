@@ -1,3 +1,4 @@
+import { topics } from "../lib/events.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { makePool } from "./database.js";
@@ -58,6 +59,28 @@ test("user registration, profile persistence and strict admin role separation", 
     assert.equal(created.role, "user");
     assert.equal(created.email, "kate@example.com");
     const cookie = registered.headers.get("set-cookie").split(";")[0];
+    const tags = (await (await send("/api/tags")).json()).map(tag => tag.name);
+    assert.deepEqual(tags, topics);
+    await send("/api/profile", "PUT", { name: "Катя", interests: tags }, cookie);
+    assert.deepEqual((await (await send("/api/profile", "GET", null, cookie)).json()).interests, tags);
+    const event = { id: "bookmark-test", status: "published", city: "Москва", startsAt: "2020-03-01T10:00:00Z" };
+    await pool.query("INSERT INTO events(id,data) VALUES($1,$2)", [event.id, event]);
+    const path = "/api/bookmarks/" + event.id;
+    const saved = async session => (await send("/api/bookmarks", "GET", null, session)).json();
+    assert.equal((await send(path, "PUT")).status, 401);
+    assert.equal((await send(path + "-missing", "PUT", null, cookie)).status, 404);
+    for (let i = 0; i < 2; i++) assert.equal((await send(path, "PUT", null, cookie)).status, 200);
+    assert.deepEqual((await saved(cookie)).map(item => item.id), [event.id]);
+    assert.equal((await (await send("/api/events/" + event.id, "GET", null, cookie)).json()).bookmarked, true);
+    const adminLogin = await send("/api/auth/login", "POST", { email: "admin@flux.local", password: "administrator-password-123" });
+    const secondCookie = adminLogin.headers.get("set-cookie").split(";")[0];
+    assert.deepEqual(await saved(secondCookie), []);
+    assert.equal((await send(path, "PUT", null, secondCookie)).status, 200);
+    assert.equal((await send(path, "DELETE", null, cookie)).status, 200);
+    assert.deepEqual(await saved(cookie), []);
+    assert.equal((await saved(secondCookie)).length, 1);
+    await pool.query("DELETE FROM events WHERE id=$1", [event.id]);
+    assert.deepEqual(await saved(secondCookie), []);
     assert.equal(
       (await send("/api/admin/events", "GET", null, cookie)).status,
       401,

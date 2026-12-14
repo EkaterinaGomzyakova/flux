@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Header } from "./header";
-import { Detail, EventCard, readHash, SearchField } from "./site";
+import { Detail, EventCard, readHash } from "./site";
 import { api, eventActiveUntil, EventRecord, organizerHref } from "./shared";
 import { Icon } from "./icons";
 import { Footer } from "./footer";
@@ -25,7 +25,6 @@ const eventCount = (count: number) => {
 export function Organizers() {
   const [organizers, setOrganizers] = useState<Organizer[]>([]);
   const [page, setPage] = useState<OrganizerPage>();
-  const [query, setQuery] = useState("");
   const [period, setPeriod] = useState<"upcoming" | "past">("upcoming");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -86,11 +85,7 @@ export function Organizers() {
     .filter((e) => Date.parse(eventActiveUntil(e)) < now)
     .reverse();
   const events = period === "upcoming" ? upcoming : past;
-  const shown = organizers.filter((o) =>
-    o.name
-      .toLocaleLowerCase("ru")
-      .includes(query.trim().toLocaleLowerCase("ru")),
-  );
+
 
   return (
     <>
@@ -155,15 +150,8 @@ export function Organizers() {
             </>
           ) : (
             <>
-              <SearchField
-                value={query}
-                onChange={setQuery}
-                onClear={() => setQuery("")}
-                label="Поиск организаторов"
-                placeholder="Название организатора"
-              />
               <ul className="organizer-list">
-                {shown.map((organizer) => (
+                {organizers.map((organizer) => (
                   <li key={organizer.name}>
                     <a href={organizerHref(organizer.name)}>
                       <h2 className="organizer-name title-list">
@@ -177,13 +165,7 @@ export function Organizers() {
                   </li>
                 ))}
               </ul>
-              {!shown.length && (
-                <p role="status">
-                  {organizers.length
-                    ? "Организаторы не найдены."
-                    : "Организаторов пока нет."}
-                </p>
-              )}
+              {!organizers.length && <p role="status">Организаторов пока нет.</p>}
             </>
           )}
         </section>

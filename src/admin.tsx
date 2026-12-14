@@ -1,6 +1,9 @@
+import { Dropdown } from "./dropdown";
+import { TopicChips } from "./topic-chips";
+import { AuthModal } from "./auth-modal";
 import { Header } from "./header";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { api, dateText, eventActiveUntil, EventRecord, topicIcons, topics, types } from "./shared";
+import { api, dateText, eventActiveUntil, EventRecord, takesApplications, types } from "./shared";
 import { Icon } from "./icons";
 
 type Draft = Partial<EventRecord>;
@@ -8,206 +11,9 @@ type OrganizerSummary = { name: string; eventCount: number };
 type AdminCollection = { id: string; title: string; description?: string; status: string; eventIds?: string[] };
 type Submission = Omit<EventRecord, "status"> & { id: string; status: "pending" | "approved" | "rejected"; createdAt?: string };
 type AddressSuggestion = { label: string; value: string };
-function TopicChips({ defaultValue = "" }: { defaultValue?: string }) {
-  return (
-    <fieldset className="topic-chips-field full">
-      <legend>Направление</legend>
-      <div className="topic-chips">
-        {topics.map((topic, index) => (
-          <label className="interest-chip" key={topic}>
-            <input type="radio" name="topic" value={topic} defaultChecked={defaultValue === topic || (!defaultValue && index === 0)} required />
-            <span className="interest-chip-content"><Icon name={topicIcons[index]} size={16} />{topic}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 type ConfirmAction = { event: EventRecord };
 
-const pad = (value: number) => String(value).padStart(2, "0");
-const parseLocalDate = (value: string) => {
-  const [date, time = "00:00"] = value.split("T");
-  const [year, month, day] = date.split("-").map(Number);
-  const [hours, minutes] = time.split(":").map(Number);
-  return year && month && day
-    ? new Date(year, month - 1, day, hours || 0, minutes || 0)
-    : null;
-};
-const localDateValue = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-const displayDate = (date: Date) =>
-  `${new Intl.DateTimeFormat("ru-RU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(date)}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-const parseDisplayDate = (text: string) => {
-  const match = text.trim().match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})\s*,?\s*(\d{1,2}):(\d{2})$/);
-  if (!match) return null;
-  const date = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]), Number(match[4]), Number(match[5]));
-  return date.getFullYear() === Number(match[3]) &&
-    date.getMonth() === Number(match[2]) - 1 &&
-    date.getDate() === Number(match[1]) &&
-    date.getHours() === Number(match[4]) &&
-    date.getMinutes() === Number(match[5])
-    ? date
-    : null;
-};
-
-function DateTimePicker({
-  name,
-  defaultValue = "",
-}: {
-  name: string;
-  defaultValue?: string;
-}) {
-  const selected = parseLocalDate(defaultValue);
-  const [value, setValue] = useState(defaultValue);
-  const [draft, setDraft] = useState(selected ? displayDate(selected) : "");
-  const [timeDraft, setTimeDraft] = useState(selected ? `${pad(selected.getHours())}:${pad(selected.getMinutes())}` : "");
-  const [open, setOpen] = useState(false);
-  const [view, setView] = useState(
-    selected || new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  );
-  const current = parseLocalDate(value);
-  const monthStart = new Date(view.getFullYear(), view.getMonth(), 1);
-  const firstDay = (monthStart.getDay() + 6) % 7;
-  const days = Array.from({ length: 42 }, (_, index) =>
-    new Date(view.getFullYear(), view.getMonth(), index - firstDay + 1),
-  );
-  const monthLabel = new Intl.DateTimeFormat("ru-RU", {
-    month: "long",
-    year: "numeric",
-  }).format(view);
-  useEffect(() => {
-    setDraft(current ? displayDate(current) : "");
-    setTimeDraft(current ? `${pad(current.getHours())}:${pad(current.getMinutes())}` : "");
-  }, [value]);
-  const commitDraft = (text: string) => {
-    const parsed = parseDisplayDate(text);
-    if (parsed) {
-      setValue(localDateValue(parsed));
-      setDraft(displayDate(parsed));
-    } else if (!text.trim()) {
-      setValue("");
-      setDraft("");
-    } else {
-      setDraft(current ? displayDate(current) : "");
-    }
-  };
-  const chooseDay = (day: Date) => {
-    const next = new Date(
-      day.getFullYear(),
-      day.getMonth(),
-      day.getDate(),
-      current?.getHours() || 0,
-      current?.getMinutes() || 0,
-    );
-    setValue(localDateValue(next));
-    setDraft(displayDate(next));
-    setTimeDraft(`${pad(next.getHours())}:${pad(next.getMinutes())}`);
-  };
-  return (
-    <div className="date-picker">
-      <input
-        className="date-picker-input"
-        value={draft}
-        placeholder="ДД.ММ.ГГГГ, ЧЧ:ММ"
-        inputMode="numeric"
-        aria-label="Дата и время"
-        aria-required="true"
-        aria-expanded={open}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={(event) => commitDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            commitDraft(event.currentTarget.value);
-            setOpen(true);
-          }
-          if (event.key === "Escape") setOpen(false);
-        }}
-        onClick={() => setOpen(true)}
-      />
-      <input type="hidden" name={name} value={value} />
-      <button
-        type="button"
-        className="date-picker-toggle"
-        aria-label="Открыть календарь"
-        onClick={() => setOpen((state) => !state)}
-      >
-        <Icon name="calendar" size={18} />
-      </button>
-      {open && (
-        <div className="date-picker-popover" role="dialog" aria-label="Выбор даты и времени">
-          <div className="date-picker-head">
-            <button type="button" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))} aria-label="Предыдущий месяц">‹</button>
-            <strong>{monthLabel}</strong>
-            <button type="button" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))} aria-label="Следующий месяц">›</button>
-          </div>
-          <div className="date-picker-weekdays">
-            {["пн", "вт", "ср", "чт", "пт", "сб", "вс"].map((day) => <span key={day}>{day}</span>)}
-          </div>
-          <div className="date-picker-days">
-            {days.map((day) => {
-              const isCurrentMonth = day.getMonth() === view.getMonth();
-              const isSelected = current && localDateValue(day).slice(0, 10) === localDateValue(current).slice(0, 10);
-              const now = new Date();
-              const isToday = localDateValue(day).slice(0, 10) === localDateValue(now).slice(0, 10);
-              return (
-                <button
-                  type="button"
-                  key={day.toISOString()}
-                  className={`${isCurrentMonth ? "" : "is-muted"} ${isSelected ? "is-selected" : ""} ${isToday ? "is-today" : ""}`}
-                  onClick={() => chooseDay(day)}
-                >
-                  {day.getDate()}
-                </button>
-              );
-            })}
-          </div>
-          <label className="date-picker-time">
-            Время
-            <input
-              className="date-picker-time-input"
-              inputMode="numeric"
-              placeholder="ЧЧ:ММ"
-              maxLength={5}
-              value={timeDraft}
-              disabled={!current}
-              aria-label="Время"
-              onChange={(event) => {
-                const digits = event.target.value.replace(/\D/g, "").slice(0, 4);
-                setTimeDraft(digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits);
-              }}
-              onBlur={() => {
-                if (!current) return;
-                const match = timeDraft.match(/^(\d{1,2}):(\d{2})$/);
-                if (!match) {
-                  setTimeDraft(`${pad(current.getHours())}:${pad(current.getMinutes())}`);
-                  return;
-                }
-                const hours = Number(match[1]);
-                const minutes = Number(match[2]);
-                if (hours > 23 || minutes > 59) {
-                  setTimeDraft(`${pad(current.getHours())}:${pad(current.getMinutes())}`);
-                  return;
-                }
-                const next = new Date(current);
-                next.setHours(hours, minutes, 0, 0);
-                setValue(localDateValue(next));
-              }}
-            />
-          </label>
-          <button type="button" className="date-picker-done" onClick={() => setOpen(false)}>Готово</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function AddressAutocomplete({ value = "", name = "address", cityOnly = false }: { value?: string; name?: string; cityOnly?: boolean }) {
+export function AddressAutocomplete({ value = "", name = "address", cityOnly = false, required = false }: { value?: string; name?: string; cityOnly?: boolean; required?: boolean }) {
   const [query, setQuery] = useState(value);
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [active, setActive] = useState(-1);
@@ -217,7 +23,7 @@ export function AddressAutocomplete({ value = "", name = "address", cityOnly = f
   useEffect(() => setQuery(value), [value]);
   useEffect(() => {
     const text = query.trim();
-    if (text.length < 2) {
+    if (!open || text.length < 2) {
       setSuggestions([]);
       setLoading(false);
       return;
@@ -232,7 +38,6 @@ export function AddressAutocomplete({ value = "", name = "address", cityOnly = f
         if (!response.ok) throw new Error("Не удалось загрузить подсказки");
         setSuggestions(await response.json());
         setActive(-1);
-        setOpen(true);
       } catch (error) {
         if ((error as Error).name !== "AbortError") setSuggestions([]);
       } finally {
@@ -243,7 +48,7 @@ export function AddressAutocomplete({ value = "", name = "address", cityOnly = f
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, open, cityOnly]);
   function choose(item: AddressSuggestion) {
     setQuery(item.value);
     setOpen(false);
@@ -254,17 +59,21 @@ export function AddressAutocomplete({ value = "", name = "address", cityOnly = f
       <input
         name={name}
         value={query}
-        maxLength={300}
+        required={required}
+        maxLength={cityOnly ? 100 : 300}
+        role="combobox"
         autoComplete="off"
-        placeholder="Начните вводить улицу, дом или место"
+        placeholder={cityOnly ? "Начните вводить город" : "Улица, дом или название площадки"}
         aria-autocomplete="list"
         aria-expanded={open && suggestions.length > 0}
-        aria-controls="address-suggestions"
+        aria-controls={name + "-suggestions"}
         onChange={(e) => {
           setQuery(e.target.value);
+          setSuggestions([]);
+          setActive(-1);
           setOpen(true);
         }}
-        onFocus={() => suggestions.length && setOpen(true)}
+        onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 120)}
         onKeyDown={(e) => {
           if (!open || !suggestions.length) return;
@@ -284,7 +93,7 @@ export function AddressAutocomplete({ value = "", name = "address", cityOnly = f
       />
       {loading && <span className="address-autocomplete-status">Ищем…</span>}
       {open && suggestions.length > 0 && (
-        <ul id="address-suggestions" className="address-suggestions" role="listbox">
+        <ul id={name + "-suggestions"} className="address-suggestions" role="listbox">
           {suggestions.map((item, index) => (
             <li
               key={`${item.value}-${index}`}
@@ -311,6 +120,7 @@ export function Admin({
   authorized = false,
   proposal = false,
 }: { authorized?: boolean; proposal?: boolean } = {}) {
+  const [loginRequired, setLoginRequired] = useState(false);
   const [signed, setSigned] = useState(authorized),
     [events, setEvents] = useState<EventRecord[]>([]),
     [organizers, setOrganizers] = useState<OrganizerSummary[]>([]),
@@ -322,6 +132,10 @@ export function Admin({
     [error, setError] = useState(false),
     [editing, setEditing] = useState<Draft | null>(null),
     [busy, setBusy] = useState(false),
+    [online, setOnline] = useState(false),
+    [directions, setDirections] = useState<string[]>([]),
+    [coverError, setCoverError] = useState(""),
+    [uploading, setUploading] = useState(false),
     [cover, setCover] = useState(""),
     [cost, setCost] = useState<"free" | "paid">("free"),
     [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
@@ -356,9 +170,19 @@ export function Admin({
   }
   useEffect(() => {
     if (proposal) {
-      setSigned(true);
-      setEditing({});
+      let active = true;
+      api("/api/profile").then(account => {
+        if (!active) return;
+        if (!account) setLoginRequired(true);
+        else {
+          setSigned(true);
+          setEditing({});
+        }
+      }).catch(() => {
+        if (active) notify("Не удалось проверить вход. Обновите страницу.", true);
+      });
       document.title = "Предложить мероприятие — Флюкс";
+      return () => { active = false; };
     } else {
       void refresh();
       document.title = "Редакция — Флюкс";
@@ -372,6 +196,9 @@ export function Admin({
   }, [confirmAction]);
   function edit(event: Draft) {
     setEditing(event);
+    setOnline(event.format === "Онлайн");
+    setCoverError("");
+    setDirections(event.topics || []);
     setCover(event.coverUrl || "");
     setCost(event.cost || "free");
     notify("");
@@ -379,8 +206,23 @@ export function Admin({
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget));
+    if (busy || uploading) return;
+    if (online) {
+      data.city = "Онлайн";
+      data.address = "";
+    }
+    if (data.endsAt && data.endsAt <= data.startsAt) {
+      notify("Окончание должно быть позже начала.", true);
+      e.currentTarget.querySelector<HTMLInputElement>('[name="endsAt"]')?.focus();
+      return;
+    }
     if (!data.startsAt) {
       notify("Выберите дату и время начала мероприятия.", true);
+      return;
+    }
+    if (data.registrationDeadline && data.registrationDeadline > (data.endsAt || String(data.startsAt).slice(0, 10) + "T23:59")) {
+      notify(data.endsAt ? "Дедлайн не может быть позже окончания мероприятия." : "Для дедлайна после дня начала укажите окончание мероприятия.", true);
+      e.currentTarget.querySelector<HTMLInputElement>('[name="registrationDeadline"]')?.focus();
       return;
     }
     setBusy(true);
@@ -394,7 +236,11 @@ export function Admin({
           ...data,
           startsAt: data.startsAt + ":00+03:00",
           endsAt: data.endsAt ? data.endsAt + ":00+03:00" : "",
+          registrationDeadline: data.registrationDeadline ? data.registrationDeadline + ":00+03:00" : "",
           coverUrl: cover,
+          topics: directions,
+          ...(!proposal && { channelRequested: data.channelRequested === "on" }),
+          program: editing?.program,
           ...(proposal ? { status: "draft" } : {}),
         },
       );
@@ -410,7 +256,8 @@ export function Admin({
       );
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
-      notify((e as Error).message, true);
+      if (proposal && (e as {status?: number}).status === 401) setLoginRequired(true);
+      else notify((e as Error).message, true);
     } finally {
       setBusy(false);
     }
@@ -418,24 +265,28 @@ export function Admin({
   async function upload(file?: File) {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      notify("Максимальный размер — 5 МБ", true);
+      setCoverError("Максимальный размер — 5 МБ");
       return;
     }
-    setBusy(true);
+    setCoverError("");
+    setUploading(true);
     try {
       const response = await fetch(proposal ? "/api/event-proposals/upload" : "/api/admin/upload", {
         method: "POST",
         headers: { "Content-Type": file.type },
         body: file,
       });
+      if (proposal && response.status === 401) {
+        setLoginRequired(true);
+        return;
+      }
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       setCover(result.url);
-      notify("Обложка загружена. Сохраните мероприятие.");
     } catch (e) {
-      notify((e as Error).message, true);
+      setCoverError((e as Error).message);
     } finally {
-      setBusy(false);
+      setUploading(false);
     }
   }
   async function confirmActionRequest() {
@@ -450,56 +301,37 @@ export function Admin({
       notify((e as Error).message, true);
     }
   }
-  const field = (
-    key: keyof EventRecord,
-    label: string,
-    required = false,
-    type = "text",
-    className = "",
-  ) => (
-    <label className={className}>
-      {label}
-      <input
-        name={key}
-        type={type}
-        list={key === "organizer" ? "organizer-names" : undefined}
-        required={required}
-        defaultValue={String(editing?.[key] || "")}
-        maxLength={key === "title" ? 160 : 300}
-      />
-    </label>
-  );
+  const applications = takesApplications(editing?.type);
   const select = (
     key: keyof EventRecord,
     label: string,
     values: string[],
     labels?: string[],
-    className = "",
   ) => (
-    <label className={className}>
-      {label}
-      <select name={key} defaultValue={String(editing?.[key] || values[0])}>
-        {values.map((v, i) => (
-          <option key={v} value={v}>
-            {labels?.[i] || v}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Dropdown name={key} label={label} values={values} labels={labels} defaultValue={String(editing?.[key] || values[0])}
+      onChange={value => setEditing(current => current && { ...current, [key]: value })} />
   );
   return (
     <>
       <Header />
+      {loginRequired && <AuthModal open onClose={() => {
+        if (!signed) location.replace("/events");
+        else setLoginRequired(false);
+      }} onSuccess={() => {
+        if (!signed) location.reload();
+        else {
+          setLoginRequired(false);
+          notify("Вход выполнен. Повторите последнее действие.");
+        }
+      }} />}
       <main className="admin-main">
         <div className="admin-heading">
           <h1>
-            {proposal ? "Предложить мероприятие" : "Админка"}
+            {proposal ? "Предложить мероприятие" : editing ? (editing.id ? "Редактировать мероприятие" : "Новое мероприятие") : "Админка"}
           </h1>
         </div>
-        <p role="status" aria-live="polite" className={error ? "error" : ""}>
-          {message}
-        </p>
-        {!signed ? (
+        {!editing && message && <p role="status" className={error ? "error" : ""}>{message}</p>}
+        {proposal && !signed ? null : !signed ? (
           <a className="primary" href="/profile">
             Войти
           </a>
@@ -531,25 +363,29 @@ export function Admin({
                 className="editor"
                 onSubmit={save}
               >
-                <h2 className="full title-section">
-                  {editing.id ? "Редактировать мероприятие" : "Новое мероприятие"}
-                </h2>
-                <label className="full">
-                  Обложка — PNG, JPEG или WebP до 5 МБ
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    disabled={busy}
-                    onChange={(e) => upload(e.target.files?.[0])}
-                  />
-                </label>
-                {cover && (
-                  <div className="full">
-                    <img className="cover-preview" src={cover} alt="Обложка мероприятия" />
-                    <button type="button" onClick={() => setCover("")}>Убрать обложку</button>
+                <div className="full cover-field" aria-busy={uploading}>
+                  <div className={cover ? "cover-picker has-cover" : "cover-picker"}>
+                    {cover && <img className="cover-preview" src={cover} alt="Обложка мероприятия" />}
+                    <label className="cover-select">
+                      <span className="cover-prompt" role="status">
+                        <Icon name={cover ? "replace" : "plus"} />
+                        {uploading ? "Загружаем…" : cover ? "Заменить" : "Добавить обложку"}
+                      </span>
+                      {!cover && <small>Необязательно · PNG, JPEG или WebP до 5 МБ</small>}
+                      <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || uploading}
+                        aria-label={cover ? "Заменить обложку" : "Добавить обложку"}
+                        onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
+                    </label>
+                    {cover && <button className="cover-remove" type="button" aria-label="Убрать обложку" disabled={busy || uploading}
+                      onClick={() => { setCover(""); setCoverError(""); }}>
+                      <Icon name="x" size={18} />
+                    </button>}
                   </div>
-                )}
-                {field("title", "Название", true, "text", "full")}
+                  {coverError && <p role="alert" className="error">{coverError}</p>}
+                </div>
+                <label className="full">Название мероприятия
+                  <input name="title" required maxLength={160} defaultValue={editing.title} placeholder="Например, Открытый разбор портфолио" />
+                </label>
                 <datalist id="organizer-names">
                   {[...new Set(events.map((e) => e.organizer).filter(Boolean))]
                     .sort((a, b) => a.localeCompare(b, "ru"))
@@ -557,97 +393,87 @@ export function Admin({
                       <option key={name} value={name} />
                     ))}
                 </datalist>
-                <label>
-                  Начало (МСК)
-                  <DateTimePicker name="startsAt" defaultValue={dateInput(editing.startsAt)} />
+                <label>Начало · МСК
+                  <input type="datetime-local" required name="startsAt" defaultValue={dateInput(editing.startsAt)} />
                 </label>
-                <label>
-                  Окончание (необязательно) · МСК
-                  <DateTimePicker name="endsAt" defaultValue={dateInput(editing.endsAt)} />
+                <label>Окончание · МСК (необязательно)
+                  <input type="datetime-local" name="endsAt" defaultValue={dateInput(editing.endsAt)} />
                 </label>
-                {field("city", "Город / Онлайн", true)}
-                {select("format", "Формат", ["Офлайн", "Онлайн"])}
-                {select("type", "Тип", types, undefined, "full")}
-                <TopicChips defaultValue={editing.topic} />
-                {field("organizer", "Организатор", false, "text", "full")}
-                {proposal && (
-                  <label className="full">
-                    Почта для ответа
-                    <input
-                      name="contactEmail"
-                      type="email"
-                      required
-                      maxLength={254}
-                      autoComplete="email"
-                      defaultValue={editing.contactEmail || ""}
-                    />
-                  </label>
-                )}
-                <label className="full">
-                  Адрес
-                  <AddressAutocomplete
-                    value={editing.address || ""}
-                  />
+                <Dropdown name="format" label="Формат" values={["Офлайн", "Онлайн"]}
+                  value={online ? "Онлайн" : "Офлайн"} onChange={value => setOnline(value === "Онлайн")} />
+                {select("type", "Тип мероприятия (необязательно)", ["", ...types], ["Не указан", ...types])}
+                <fieldset className="topic-chips-field full">
+                  <legend>Направления (необязательно) · {directions.length} из 3</legend>
+                  <TopicChips selected={directions} onChange={setDirections} />
+                </fieldset>
+                <label className="full">Организатор (необязательно)
+                  <input name="organizer" list="organizer-names" maxLength={160} defaultValue={editing.organizer} placeholder="Имя или название организации" />
                 </label>
+                <fieldset className="full venue" hidden={online} disabled={online}>
+                  <label>Город<AddressAutocomplete name="city" cityOnly required value={editing.format === "Онлайн" ? "" : editing.city} /></label>
+                  <label>Адрес (необязательно)<AddressAutocomplete value={editing.address} /></label>
+                </fieldset>
                 <label className="full">
                   Описание
                   <textarea
                     name="description"
+                    placeholder="О чём мероприятие и кому оно подойдёт"
                     required
                     maxLength={12000}
                     defaultValue={editing.description}
                   />
                 </label>
-                <label>
-                  Стоимость
-                  <select
-                    name="cost"
-                    value={cost}
-                    onChange={(e) => setCost(e.target.value as "free" | "paid")}
-                  >
-                    <option value="free">Бесплатно</option>
-                    <option value="paid">Платно</option>
-                  </select>
-                </label>
-                {cost === "paid" && (
-                  <label>
-                    Цена, ₽
+                <Dropdown name="cost" label="Стоимость" values={["free", "paid"]} labels={["Бесплатно", "Платно"]}
+                  value={cost} onChange={value => setCost(value === "paid" ? "paid" : "free")} />
+                <label hidden={cost !== "paid"}>
+                    Цена, ₽ (необязательно)
                     <input
                       name="price"
+                      disabled={cost !== "paid"}
+                      placeholder="1 500"
                       type="number"
                       min="1"
                       step="1"
                       inputMode="numeric"
-                      required
                       defaultValue={editing.price || ""}
                     />
                   </label>
-                )}
                 <label className="full">
-                  Ссылка организатора (https://)
-                  <input
-                    name="registrationUrl"
-                    type="url"
-                    maxLength={2000}
-                    defaultValue={editing.registrationUrl}
-                  />
+                  {applications ? "Дедлайн подачи заявки" : "Дедлайн регистрации"} · МСК (необязательно)
+                  <input type="datetime-local" name="registrationDeadline" defaultValue={dateInput(editing.registrationDeadline)} />
                 </label>
+                {(["registrationUrl", "recordingUrl"] as const).map(key =>
+                  proposal && key === "recordingUrl" ? null : (
+                    <label className="full" key={key}>
+                      {key === "recordingUrl" ? "Ссылка на запись" : applications ? "Ссылка на подачу заявки" : "Ссылка на регистрацию"} (необязательно)
+                      <input name={key} type="url" placeholder="https://" pattern="https://.+"
+                        title="Укажите ссылку, которая начинается с https://"
+                        maxLength={2000} defaultValue={editing[key]} />
+                    </label>
+                  )
+                )}
                 {!proposal && select(
                   "status",
                   "Статус",
                   ["draft", "published"],
                   ["Черновик", "Опубликовано"],
                 )}
+                {!proposal && <label className="full channel-option">
+                  <input type="checkbox" name="channelRequested" defaultChecked={editing.channelRequested} />
+                  Добавить в план публикаций Telegram-канала
+                </label>}
+                {proposal && <a className="full policy-link" href="/privacy" target="_blank" rel="noopener noreferrer">Политика в отношении обработки персональных данных</a>}
+                {message && <p className="full error" role="alert">{message}</p>}
                 <div className="actions full">
-                  <button className="primary" disabled={busy}>
-                    {proposal ? "Отправить на модерацию" : "Сохранить"}
+                  <button className="primary" disabled={busy || uploading}>
+                    {busy ? "Сохраняем…" : proposal ? "Отправить на модерацию" : "Сохранить"}
                   </button>
-                  <button type="button" onClick={() => setEditing(null)}>
+                  <button type="button" disabled={busy || uploading} onClick={() => proposal ? location.assign("/events") : setEditing(null)}>
                     Отмена
                   </button>
                 </div>
               </form>
-            ) : section === "organizers" ? (
+            ) : proposal ? <a href="/events">К афише →</a> : section === "organizers" ? (
               <section className="admin-content-list" aria-label="Организаторы">
                 <div className="admin-subheading"><h2 className="title-section">Организаторы</h2><a href="/organizers">Открыть раздел ↗</a></div>
                 {organizers.length ? <div className="organizer-admin-table">{organizers.slice().sort((a, b) => b.eventCount - a.eventCount).map((organizer) => <a className="organizer-admin-row" key={organizer.name} href={`/organizers?name=${encodeURIComponent(organizer.name)}`}><span>{organizer.name}</span><span>{organizer.eventCount} мероприятий</span></a>)}</div> : <p className="notice">Организаторов пока нет.</p>}
@@ -655,13 +481,13 @@ export function Admin({
             ) : section === "collections" ? (
               <section className="admin-content-list" aria-label="Подборки">
                 <div className="admin-subheading"><h2 className="title-section">Подборки</h2><button className="primary" onClick={() => setCollectionForm({ id: "", title: "", description: "", status: "draft", eventIds: [] })}><Icon name="plus" /> Добавить подборку</button></div>
-                {collectionForm && <form className="admin-inline-form" onSubmit={async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); try { await api(collectionForm.id ? `/api/admin/collections/${collectionForm.id}` : "/api/admin/collections", collectionForm.id ? "PUT" : "POST", { title: form.get("title"), description: form.get("description"), status: form.get("status"), eventIds: form.getAll("eventIds") }); setCollectionForm(null); await refresh(); notify("Подборка сохранена."); } catch (error) { notify((error as Error).message, true); } }}><label>Название<input name="title" required defaultValue={collectionForm.title} /></label><label>Описание<textarea name="description" defaultValue={collectionForm.description} /></label><label>Статус<select name="status" defaultValue={collectionForm.status}><option value="draft">Черновик</option><option value="published">Опубликовано</option></select></label><fieldset className="full"><legend>Мероприятия в подборке</legend><div className="collection-event-picker">{events.map((item) => <label key={item.id}><input type="checkbox" name="eventIds" value={item.id} defaultChecked={collectionForm.eventIds?.includes(item.id)} /> {item.title}</label>)}</div></fieldset><div className="actions"><button className="primary">Сохранить</button><button type="button" onClick={() => setCollectionForm(null)}>Отмена</button></div></form>}
+                {collectionForm && <form className="admin-inline-form" onSubmit={async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); try { await api(collectionForm.id ? `/api/admin/collections/${collectionForm.id}` : "/api/admin/collections", collectionForm.id ? "PUT" : "POST", { title: form.get("title"), description: form.get("description"), status: form.get("status"), eventIds: form.getAll("eventIds") }); setCollectionForm(null); await refresh(); notify("Подборка сохранена."); } catch (error) { notify((error as Error).message, true); } }}><label>Название<input name="title" required defaultValue={collectionForm.title} /></label><label>Описание<textarea name="description" defaultValue={collectionForm.description} /></label><Dropdown key={collectionForm.id} label="Статус" name="status" defaultValue={collectionForm.status} values={["draft","published"]} labels={["Черновик","Опубликовано"]} /><fieldset className="full"><legend>Мероприятия в подборке</legend><div className="collection-event-picker">{events.map((item) => <label key={item.id}><input type="checkbox" name="eventIds" value={item.id} defaultChecked={collectionForm.eventIds?.includes(item.id)} /> {item.title}</label>)}</div></fieldset><div className="actions"><button className="primary">Сохранить</button><button type="button" onClick={() => setCollectionForm(null)}>Отмена</button></div></form>}
                 {collections.length ? collections.map((item) => <article className="admin-item" key={item.id}><div><h2 className="title-card">{item.title}</h2><p className="muted">{item.status === "published" ? "Опубликовано" : "Черновик"} · {item.eventIds?.length || 0} мероприятий</p>{item.description && <p>{item.description}</p>}</div><div className="actions"><button type="button" className="icon-button" onClick={() => setCollectionForm(item)} aria-label={`Изменить: ${item.title}`} title="Изменить подборку"><Icon name="edit" size={18} /></button><button type="button" className="icon-button danger-button" onClick={async () => { await api(`/api/admin/collections/${item.id}`, "DELETE"); await refresh(); }} aria-label={`Удалить: ${item.title}`} title="Удалить подборку"><Icon name="trash" size={18} /></button></div></article>) : <p className="notice">Подборок пока нет. Создайте первую подборку.</p>}
               </section>
             ) : section === "submissions" ? (
               <section className="admin-content-list" aria-label="Заявки">
                 <h2 className="title-section">Заявки на публикацию</h2>
-                {submissions.length ? submissions.map((item) => <article className="admin-item" key={item.id}><div><h2 className="title-card">{item.title}</h2><p className="muted">{item.organizer || "Без организатора"} · {item.city || "Онлайн"} · {item.status === "pending" ? "На проверке" : item.status === "approved" ? "Одобрено" : "Отклонено"}</p><p>{item.description}</p></div><div className="actions">{item.status === "pending" && <><button className="primary" onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "PATCH", { status: "approved" }); await refresh(); notify("Заявка одобрена, мероприятие опубликовано."); }}>Опубликовать</button><button onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "PATCH", { status: "rejected" }); await refresh(); }}>Отклонить</button></>}<button className="danger-action" onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "DELETE"); await refresh(); }}>Удалить</button></div></article>) : <p className="notice">Новых заявок пока нет.</p>}
+                {submissions.length ? submissions.map((item) => <article className="admin-item" key={item.id}><div><h2 className="title-card">{item.title}</h2><p className="muted">{item.organizer || "Без организатора"} · {item.city || "Онлайн"} · {item.status === "pending" ? "На проверке" : item.status === "approved" ? "Одобрено" : "Отклонено"}</p><p>{item.description}</p><p className="muted">{item.topics.join(" · ")}</p>{item.contactEmail && <p className="muted">{item.contactEmail}</p>}</div><div className="actions">{item.status === "pending" && <><button className="primary" onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "PATCH", { status: "approved" }); await refresh(); notify("Заявка одобрена, мероприятие опубликовано."); }}>Опубликовать</button><button onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "PATCH", { status: "rejected" }); await refresh(); }}>Отклонить</button></>}<button className="danger-action" onClick={async () => { await api(`/api/admin/submissions/${item.id}`, "DELETE"); await refresh(); }}>Удалить</button></div></article>) : <p className="notice">Новых заявок пока нет.</p>}
               </section>
             ) : listedEvents.length ? (
               listedEvents.map((e) => (
@@ -673,6 +499,7 @@ export function Admin({
                         {e.status === "published" ? "Опубликовано" : "Черновик"}{" "}
                         · {e.city} · {dateText(e.startsAt)} МСК
                       </p>
+                      {e.channelRequested && <p>Анонс в Telegram</p>}
                       {e.contactEmail && (
                         <p className="muted">Почта для ответа: {e.contactEmail}</p>
                       )}
